@@ -150,7 +150,7 @@ const Testimonials = () => {
 						Real Experiences.
 					</h2>
 				</div>
-				<div className='relative w-full h-[70vh] lg:h-screen flex items-center justify-center responsive-container !px-0 testimonial-card-row'>
+				<div className='relative w-full h-[70vh] lg:h-screen flex items-center justify-center responsive-container px-0! testimonial-card-row'>
 					<Swiper
 						modules={[Autoplay, FreeMode]}
 						freeMode={true}

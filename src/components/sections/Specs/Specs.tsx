@@ -189,8 +189,8 @@ const Specs = () => {
 	return (
 		<Element name='specs' id='specs'>
 			<section className='min-h-[60vh] bg-[linear-gradient(to_bottom,#09002D_0%,#06001E_50%,#02000F_100%)] w-full py-10 lg:py-20 relative'>
-                <div className="absolute top-0 left-0 w-full h-full bg-[#06001E]/50 lg:bg-transparent z-[2]" />
-				<div className='w-[300px] h-[300px] md:w-[600px] md:h-[600px] [@media(min-width:2000px)]:w-[800px] [@media(min-width:2000px)]:h-[800px] absolute left-[-30px] spec-img z-[1]'>
+                <div className="absolute top-0 left-0 w-full h-full bg-[#06001E]/50 lg:bg-transparent z-2" />
+				<div className='w-75 h-75 md:w-150 md:h-150 [@media(min-width:2000px)]:w-[800px] [@media(min-width:2000px)]:h-[800px] absolute -left-7.5 spec-img z-1'>
 					<Image
 						src='/spec-img.png'
 						fill
@@ -198,7 +198,7 @@ const Specs = () => {
 						className='object-cover'
 					/>
 				</div>
-				<div className='responsive-container flex justify-center lg:justify-end [@media(min-width:2000px)]:justify-center z-[3] relative'>
+				<div className='responsive-container flex justify-center lg:justify-end [@media(min-width:2000px)]:justify-center z-3 relative'>
 					<div className='max-w-2xl w-full'>
 						<h1 className='text-3xl md:text-4xl font-extrabold font-plus-jakarta-sans text-white text-center mb-8 spec-title opacity-0 drop-shadow-black'>
 							Specifications and Features

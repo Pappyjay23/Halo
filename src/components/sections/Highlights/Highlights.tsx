@@ -119,7 +119,7 @@ const Highlights = () => {
 									className='object-cover select-none pointer-events-none'
 									priority
 								/>
-								<div className='absolute inset-0 bg-gradient-to-r from-black/60 via-black/40 to-black/60' />
+								<div className='absolute inset-0 bg-linear-to-r from-black/60 via-black/40 to-black/60' />
 								<div
 									className={`absolute inset-0 flex items-center ${
 										slide.id === 1 || slide.id === 2

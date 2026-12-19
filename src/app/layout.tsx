@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import {
+	DM_Sans,
 	Geist_Mono,
 	Manrope,
 	Plus_Jakarta_Sans,
@@ -8,70 +9,81 @@ import {
 import { Toaster } from "sonner";
 import "./globals.css";
 
-const jakarta = Plus_Jakarta_Sans({
-	variable: "--font-jakarta-face",
+const plusJakartaSans = Plus_Jakarta_Sans({
+	variable: "--font-plus-jakarta-sans",
 	subsets: ["latin"],
 	display: "swap",
 });
 
 const manrope = Manrope({
-	variable: "--font-manrope-face",
+	variable: "--font-manrope",
+	subsets: ["latin"],
+	display: "swap",
+});
+
+const dmSans = DM_Sans({
+	variable: "--font-dm-sans",
 	subsets: ["latin"],
 	display: "swap",
 });
 
 const geistMono = Geist_Mono({
-	variable: "--font-geist-mono-face",
+	variable: "--font-geist-mono",
 	subsets: ["latin"],
 	display: "swap",
 });
 
 const siteUrl = "https://halo-vp.vercel.app";
-const siteTitle = "Halo — Concept 01 · Pure Immersive Sound";
-const siteDescription =
-	"Halo is a concept-art study of a fictional over-ear headphone: a real-time 3D object built around silence, warm metal and a single ring of light. A concept study — not for sale.";
-const ogImageAlt =
-	"Halo One concept headphones floating in front of a ring of light on an obsidian background";
 
 export const metadata: Metadata = {
 	metadataBase: new URL(siteUrl),
-	title: siteTitle,
-	description: siteDescription,
-	applicationName: "Halo",
-	alternates: {
-		canonical: "/",
-	},
+	title: "Halo — Premium Headphones",
+	description:
+		"Halo headphones deliver immersive sound, premium design, and next-level comfort. Redefine how you listen—experience Halo today.",
+
 	openGraph: {
-		title: siteTitle,
-		description: siteDescription,
+		title: "Halo — Premium Headphones",
+		description:
+			"Discover Halo headphones: immersive sound, premium design, and ultimate comfort. Redefine your listening experience.",
 		url: "/",
 		siteName: "Halo",
-		locale: "en_US",
-		type: "website",
 		images: [
 			{
-				url: "/og/halo-og.jpg",
+				url: "/og-image.png",
 				width: 1200,
 				height: 630,
-				alt: ogImageAlt,
+				alt: "Halo Headphones",
 			},
 		],
+		locale: "en_US",
+		type: "website",
 	},
+
 	twitter: {
 		card: "summary_large_image",
-		title: siteTitle,
-		description: siteDescription,
-		images: ["/og/halo-og.jpg"],
+		title: "Halo — Premium Headphones",
+		description:
+			"Premium sound. Iconic design. Meet Halo headphones—the ultimate way to experience music.",
+		images: ["/og-image.png"],
 	},
+
 	icons: {
 		icon: "/favicon.ico",
 	},
 };
 
 export const viewport: Viewport = {
-	themeColor: "#050507",
+	themeColor: "#02000f",
 	colorScheme: "dark",
 };
+
+/**
+ * Chooses the entrance mode before first paint so the veil never flashes:
+ *  - static: reduced motion or non-home routes (no veil)
+ *  - hero:   returning visit in this session or a deep link (no veil)
+ *  - intro:  first visit this session (aperture veil plays)
+ */
+const entryBoot = `(function(){try{var root=document.documentElement;var entry="static";try{var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;var seen=false;try{seen=sessionStorage.getItem("halo.entry.seen")==="1";}catch(e){}var hash=window.location.hash&&window.location.hash!=="#";var onHome=window.location.pathname.replace(/\\/+$/,"")==="";if(reduced||!onHome){entry="static";}else if(hash||seen){entry="hero";}else{entry="intro";try{sessionStorage.setItem("halo.entry.seen","1");}catch(e){}}}catch(e){entry="static";}root.dataset.entry=entry;}catch(e){document.documentElement.dataset.entry="static";}})();`;
 
 export default function RootLayout({
 	children,
@@ -79,9 +91,10 @@ export default function RootLayout({
 	children: React.ReactNode;
 }>) {
 	return (
-		<html lang='en' className='bg-obsidian'>
+		<html lang='en' suppressHydrationWarning>
 			<body
-				className={`${jakarta.variable} ${manrope.variable} ${geistMono.variable} bg-obsidian text-ink antialiased`}>
+				className={`${geistMono.variable} ${dmSans.variable} ${manrope.variable} ${plusJakartaSans.variable} antialiased`}>
+				<script dangerouslySetInnerHTML={{ __html: entryBoot }} />
 				{children}
 				<Toaster
 					position='top-center'

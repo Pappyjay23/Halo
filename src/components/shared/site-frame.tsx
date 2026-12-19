@@ -2,19 +2,19 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { ScrollSmoother, useGSAP } from "@/lib/gsap";
+import Navbar from "@/components/ui/Navbar";
 import { scrollToSection } from "@/lib/scroll";
-import { SiteHeader } from "./site-header";
 import { SoundProvider } from "./sound-provider";
 
 /**
  * Client shell: owns the interface audio state and single smooth-scroll
- * instance. Page content stays a Server Component passed as children.
+ * instance. Visual chrome (Navbar, Hero) is restored verbatim from main.
  */
 export function SiteFrame({ children }: { children: ReactNode }) {
 	const wrapperRef = useRef<HTMLDivElement>(null);
 	const contentRef = useRef<HTMLDivElement>(null);
 
-	// Smooth, focus-aware anchor navigation for plain <a href="#…"> links.
+	// Smooth anchor navigation for plain <a href="#…"> links (curtain menu).
 	useEffect(() => {
 		const onClick = (event: MouseEvent) => {
 			if (
@@ -64,15 +64,15 @@ export function SiteFrame({ children }: { children: ReactNode }) {
 		<SoundProvider>
 			<a
 				href='#main'
-				className='sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-obsidian'>
+				className='sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-100 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-black'>
 				Skip to content
 			</a>
-			<SiteHeader />
+			<Navbar />
 			<div id='smooth-wrapper' ref={wrapperRef}>
 				<div id='smooth-content' ref={contentRef}>
 					<main
 						id='main'
-						className='relative overflow-x-clip bg-obsidian text-ink'>
+						className='relative overflow-x-clip bg-background text-white'>
 						{children}
 					</main>
 				</div>

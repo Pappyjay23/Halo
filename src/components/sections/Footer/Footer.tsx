@@ -1,7 +1,6 @@
 "use client";
 
 import { navLinks } from "@/lib/nav";
-import { useSound } from "@/hooks/useSound";
 import { showToast } from "@/utils/toast";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
@@ -13,8 +12,6 @@ import { IoLogoInstagram, IoLogoYoutube } from "react-icons/io5";
 import { Link } from "react-scroll";
 
 const Footer = () => {
-	const { play: playClick } = useSound("/sounds/click.wav", 0.6, false);
-
 	useGSAP(() => {
 		const tl = gsap.timeline({ paused: true });
 		tl.fromTo(
@@ -51,11 +48,11 @@ const Footer = () => {
 				/>
 			</div>
 			<div className='absolute inset-0 backdrop-blur-sm'></div>
-			<div className='absolute inset-0 bg-black opacity-60 z-[9]'></div>
+			<div className='absolute inset-0 bg-black opacity-60 z-9'></div>
 			<div className='responsive-container z-10 text-white relative h-full flex flex-col justify-center items-center text-[50px] font-plus-jakarta-sans font-extrabold'>
 				<div>
 					<h1
-						className='footer-tagline text-transparent [-webkit-text-stroke:1px_#00BFFF] text-center text-[23px] md:text-3xl lg:text-5xl [@media(min-width:2000px)]:text-8xl -mt-[6rem] md:-mt-[3rem] lg:-mt-0'
+						className='footer-tagline text-transparent [-webkit-text-stroke:1px_#00BFFF] text-center text-[23px] md:text-3xl lg:text-5xl [@media(min-width:2000px)]:text-8xl -mt-24 md:-mt-12 lg:mt-0'
 						style={{
 							textShadow: `
 							  0 0 15px rgba(0, 200, 255, 0.8),
@@ -70,7 +67,6 @@ const Footer = () => {
 					{/* Nav */}
 					<div className='flex flex-col md:flex-row gap-4 justify-between items-center lg:w-[70%] w-[80%] footer-nav'>
 						<Link
-							onClick={() => playClick()}
 							id='logo'
 							to='hero'
 							smooth={true}
@@ -78,7 +74,7 @@ const Footer = () => {
 							offset={-50}
 							spy={true}
 							className='flex items-center cursor-pointer'>
-							<div className='rounded-full relative overflow-hidden flex items-center justify-center backdrop-blur-md w-[20px] h-[20px] md:w-[40px] md:h-[40px]'>
+							<div className='rounded-full relative overflow-hidden flex items-center justify-center backdrop-blur-md w-5 h-5 md:w-10 md:h-10'>
 								<Image
 									src='/logo.png'
 									alt='Logo'
@@ -95,7 +91,6 @@ const Footer = () => {
 							className='gap-4 items-center flex flex-row text-xs font-medium text-white'>
 							{navLinks.map((link, index) => (
 								<Link
-									onClick={() => playClick()}
 									key={index}
 									to={link.path}
 									smooth={true}
@@ -110,7 +105,6 @@ const Footer = () => {
 						<div className='flex flex-row items-center gap-3 drop-shadow-2xl text-sm'>
 							<FaXTwitter
 								onClick={() => {
-									playClick();
 									showToast(
 										"🚧 Our social links aren’t live yet — stay tuned!"
 									);
@@ -119,7 +113,6 @@ const Footer = () => {
 							/>
 							<IoLogoInstagram
 								onClick={() => {
-									playClick();
 									showToast(
 										"🚧 Our social links aren’t live yet — stay tuned!"
 									);
@@ -128,7 +121,6 @@ const Footer = () => {
 							/>
 							<FaFacebookF
 								onClick={() => {
-									playClick();
 									showToast(
 										"🚧 Our social links aren’t live yet — stay tuned!"
 									);
@@ -137,7 +129,6 @@ const Footer = () => {
 							/>
 							<IoLogoYoutube
 								onClick={() => {
-									playClick();
 									showToast(
 										"🚧 Our social links aren’t live yet — stay tuned!"
 									);

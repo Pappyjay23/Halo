@@ -211,13 +211,13 @@ const Products: React.FC = () => {
 								spaceBetween={24}
 								centeredSlides={false}
 								speed={900}
-								className='!overflow-visible transition-transform duration-700 ease-[cubic-bezier(.77,0,.18,1)]'>
+								className='overflow-visible! transition-transform duration-700 ease-[cubic-bezier(.77,0,.18,1)]'>
 								{activePalette.images.map((img, idx) => (
-									<SwiperSlide key={idx} className='!w-[450px] lg:!w-[900px]'>
+									<SwiperSlide key={idx} className='w-112.5! lg:w-225!'>
 										<Lens>
 											<div
 												style={{ backgroundColor: activePalette.swatch }}
-												className='relative h-[300px] w-[450px] lg:h-[600px] lg:w-[900px] rounded-xl overflow-hidden flex items-center justify-center shadow-md transition-all duration-500 ease-[cubic-bezier(.77,0,.18,1)]'>
+												className='relative h-75 w-112.5 lg:h-150 lg:w-225 rounded-xl overflow-hidden flex items-center justify-center shadow-md transition-all duration-500 ease-[cubic-bezier(.77,0,.18,1)]'>
 												<div
 													style={{ backgroundColor: "#000" }}
 													className='absolute inset-0 opacity-50'
@@ -283,7 +283,7 @@ const Products: React.FC = () => {
 
 					{/* Palette */}
 					<div className='absolute scale-[0.89] md:scale-100 bottom-3 md:bottom-5 lg:bottom-7 left-0 translate-x-0 md:left-[50%] md:translate-x-[-50%] z-20 flex flex-col gap-2 product-palette'>
-						<div className='bg-black/20 p-2 backdrop-blur-lg rounded-full w-fit min-w-[80px] mx-auto border border-white/50'>
+						<div className='bg-black/20 p-2 backdrop-blur-lg rounded-full w-fit min-w-20 mx-auto border border-white/50'>
 							<h3 className='text-xs font-semibold text-center'>
 								{activePalette.label}
 							</h3>
@@ -305,7 +305,7 @@ const Products: React.FC = () => {
 								</div>
 							))}
 						</div>
-						<div className='bg-white/20 px-4 py-2 backdrop-blur-lg rounded-full w-fit min-w-[80px] mx-auto border border-white/50'>
+						<div className='bg-white/20 px-4 py-2 backdrop-blur-lg rounded-full w-fit min-w-20 mx-auto border border-white/50'>
 							<h3 className='text-xs font-semibold text-center'>
 								Starting at $199
 							</h3>

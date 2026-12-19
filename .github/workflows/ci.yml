@@ -28,6 +28,9 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Tailwind canonical classes
+        run: pnpm lint:tailwind
+
       - name: Typecheck
         run: pnpm typecheck
 

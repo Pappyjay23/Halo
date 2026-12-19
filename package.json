@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "lint:tailwind": "node scripts/check-tailwind-canonical.mjs",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
     "capture:hero": "node scripts/capture-hero.mjs"
