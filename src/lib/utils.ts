@@ -1,10 +1,4 @@
 import { useEffect, useState } from "react";
-import { clsx, type ClassValue } from "clsx"
-import { twMerge } from "tailwind-merge"
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs))
-}
 
 export function useLens(breakpoint: number = 1024) {
   const [canUseLens, setCanUseLens] = useState(false);
@@ -41,4 +35,3 @@ export function useIsMobile(breakpoint: number = 768) {
 
   return isMobile;
 }
-
