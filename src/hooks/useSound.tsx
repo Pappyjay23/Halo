@@ -21,7 +21,7 @@ export function useSound(src: string, volume = 0.5, loop = false) {
 		};
 
 		// Handle loading errors
-		const handleError = (e: Event) => {
+		const handleError = () => {
 			setError(`Audio file not found: ${src}`);
 			setIsLoaded(false);
 			console.warn("Audio loading failed:", src);
@@ -68,7 +68,7 @@ export function useSound(src: string, volume = 0.5, loop = false) {
 
 			oscillator.start(audioContext.currentTime);
 			oscillator.stop(audioContext.currentTime + 0.1);
-		} catch (err) {
+		} catch {
 			console.warn("Web Audio API not supported");
 		}
 	}, [volume]);

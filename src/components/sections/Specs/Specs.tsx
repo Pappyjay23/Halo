@@ -6,82 +6,82 @@ import { useState, useRef, useEffect } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 
+const accordionItems = [
+	{
+		id: "general-features",
+		title: "General Features",
+		content: [
+			"High-resolution audio support",
+			"Premium build quality",
+			"Ergonomic design",
+			"Multiple connectivity options",
+		],
+	},
+	{
+		id: "battery",
+		title: "Battery",
+		content: [
+			"Up to 30 hours playback time",
+			"Quick charge: 15 minutes for 3 hours",
+			"USB-C charging port",
+			"Battery level indicator",
+		],
+	},
+	{
+		id: "bluetooth",
+		title: "Bluetooth® Specification",
+		content: [
+			"Bluetooth 5.2 technology",
+			"aptX HD codec support",
+			"10-meter range",
+			"Multi-device pairing",
+		],
+	},
+	{
+		id: "noise-cancelling",
+		title: "Noise Cancelling",
+		content: [
+			"Active noise cancellation (ANC)",
+			"Ambient sound mode",
+			"Adaptive noise control",
+			"Wind noise reduction",
+		],
+	},
+	{
+		id: "amplifier",
+		title: "Portable Headphone Amplifier",
+		content: [
+			"Built-in DAC/amplifier",
+			"High impedance driver support",
+			"Low distortion output",
+			"Customizable EQ settings",
+		],
+	},
+	{
+		id: "processor",
+		title: "Processor/Transmitter",
+		content: [
+			"Advanced DSP chip",
+			"Real-time audio processing",
+			"Low-latency transmission",
+			"Automatic gain control",
+		],
+	},
+	{
+		id: "whats-in-box",
+		title: "What's In The Box",
+		content: [
+			"Wireless headphones",
+			"USB-C charging cable",
+			"3.5mm audio cable",
+			"Carrying case",
+			"Quick start guide",
+		],
+	},
+];
+
 const Specs = () => {
 	const [openItem, setOpenItem] = useState<string | null>(null);
-
-	const accordionItems = [
-		{
-			id: "general-features",
-			title: "General Features",
-			content: [
-				"High-resolution audio support",
-				"Premium build quality",
-				"Ergonomic design",
-				"Multiple connectivity options",
-			],
-		},
-		{
-			id: "battery",
-			title: "Battery",
-			content: [
-				"Up to 30 hours playback time",
-				"Quick charge: 15 minutes for 3 hours",
-				"USB-C charging port",
-				"Battery level indicator",
-			],
-		},
-		{
-			id: "bluetooth",
-			title: "Bluetooth® Specification",
-			content: [
-				"Bluetooth 5.2 technology",
-				"aptX HD codec support",
-				"10-meter range",
-				"Multi-device pairing",
-			],
-		},
-		{
-			id: "noise-cancelling",
-			title: "Noise Cancelling",
-			content: [
-				"Active noise cancellation (ANC)",
-				"Ambient sound mode",
-				"Adaptive noise control",
-				"Wind noise reduction",
-			],
-		},
-		{
-			id: "amplifier",
-			title: "Portable Headphone Amplifier",
-			content: [
-				"Built-in DAC/amplifier",
-				"High impedance driver support",
-				"Low distortion output",
-				"Customizable EQ settings",
-			],
-		},
-		{
-			id: "processor",
-			title: "Processor/Transmitter",
-			content: [
-				"Advanced DSP chip",
-				"Real-time audio processing",
-				"Low-latency transmission",
-				"Automatic gain control",
-			],
-		},
-		{
-			id: "whats-in-box",
-			title: "What's In The Box",
-			content: [
-				"Wireless headphones",
-				"USB-C charging cable",
-				"3.5mm audio cable",
-				"Carrying case",
-				"Quick start guide",
-			],
-		},
-	];
 
 	// refs for GSAP to control heights
 	const contentRefs = useRef<(HTMLDivElement | null)[]>([]);

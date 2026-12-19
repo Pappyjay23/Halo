@@ -1,6 +1,5 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import {
-	DM_Sans,
 	Geist_Mono,
 	Manrope,
 	Plus_Jakarta_Sans,
@@ -9,60 +8,69 @@ import {
 import { Toaster } from "sonner";
 import "./globals.css";
 
-const plusJakartaSans = Plus_Jakarta_Sans({
-	variable: "--font-plus-jakarta-sans",
+const jakarta = Plus_Jakarta_Sans({
+	variable: "--font-jakarta-face",
 	subsets: ["latin"],
+	display: "swap",
 });
 
 const manrope = Manrope({
-	variable: "--font-manrope",
+	variable: "--font-manrope-face",
 	subsets: ["latin"],
-});
-
-const dmSans = DM_Sans({
-	variable: "--font-dm-sans",
-	subsets: ["latin"],
+	display: "swap",
 });
 
 const geistMono = Geist_Mono({
-	variable: "--font-geist-mono",
+	variable: "--font-geist-mono-face",
 	subsets: ["latin"],
+	display: "swap",
 });
 
-export const metadata: Metadata = {
-	title: "Halo — Premium Headphones",
-	description:
-		"Halo headphones deliver immersive sound, premium design, and next-level comfort. Redefine how you listen—experience Halo today.",
+const siteUrl = "https://halo-vp.vercel.app";
+const siteTitle = "Halo — Concept 01 · Pure Immersive Sound";
+const siteDescription =
+	"Halo is a concept-art study of a fictional over-ear headphone: a real-time 3D object built around silence, warm metal and a single ring of light. A concept study — not for sale.";
+const ogImageAlt =
+	"Halo One concept headphones floating in front of a ring of light on an obsidian background";
 
+export const metadata: Metadata = {
+	metadataBase: new URL(siteUrl),
+	title: siteTitle,
+	description: siteDescription,
+	applicationName: "Halo",
+	alternates: {
+		canonical: "/",
+	},
 	openGraph: {
-		title: "Halo — Premium Headphones",
-		description:
-			"Discover Halo headphones: immersive sound, premium design, and ultimate comfort. Redefine your listening experience.",
-		url: "https://yourdomain.com", // update to actual domain
+		title: siteTitle,
+		description: siteDescription,
+		url: "/",
 		siteName: "Halo",
-		images: [
-			{
-				url: "/og-image.png",
-				width: 1200,
-				height: 630,
-				alt: "Halo Headphones",
-			},
-		],
 		locale: "en_US",
 		type: "website",
+		images: [
+			{
+				url: "/og/halo-og.jpg",
+				width: 1200,
+				height: 630,
+				alt: ogImageAlt,
+			},
+		],
 	},
-
 	twitter: {
 		card: "summary_large_image",
-		title: "Halo — Premium Headphones",
-		description:
-			"Premium sound. Iconic design. Meet Halo headphones—the ultimate way to experience music.",
-		images: ["/og-image.png"],
+		title: siteTitle,
+		description: siteDescription,
+		images: ["/og/halo-og.jpg"],
 	},
-
 	icons: {
 		icon: "/favicon.ico",
 	},
+};
+
+export const viewport: Viewport = {
+	themeColor: "#050507",
+	colorScheme: "dark",
 };
 
 export default function RootLayout({
@@ -71,9 +79,9 @@ export default function RootLayout({
 	children: React.ReactNode;
 }>) {
 	return (
-		<html lang='en'>
+		<html lang='en' className='bg-obsidian'>
 			<body
-				className={`${geistMono.variable} ${dmSans.variable} ${manrope.variable} ${plusJakartaSans.variable} antialiased`}>
+				className={`${jakarta.variable} ${manrope.variable} ${geistMono.variable} bg-obsidian text-ink antialiased`}>
 				{children}
 				<Toaster
 					position='top-center'

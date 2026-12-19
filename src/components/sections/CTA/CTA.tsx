@@ -1,3 +1,5 @@
+"use client";
+
 import { useSound } from "@/hooks/useSound";
 import { showToast } from "@/utils/toast";
 import { useGSAP } from "@gsap/react";

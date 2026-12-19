@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "capture:hero": "node scripts/capture-hero.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
@@ -23,7 +24,8 @@
     "react-icons": "^5.7.0",
     "react-scroll": "^1.9.3",
     "sonner": "^2.0.8",
-    "swiper": "^11.2.10"
+    "swiper": "^11.2.10",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0",

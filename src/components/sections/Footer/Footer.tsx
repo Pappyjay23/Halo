@@ -1,4 +1,6 @@
-import { navLinks } from "@/components/ui/Navbar";
+"use client";
+
+import { navLinks } from "@/lib/nav";
 import { useSound } from "@/hooks/useSound";
 import { showToast } from "@/utils/toast";
 import { useGSAP } from "@gsap/react";

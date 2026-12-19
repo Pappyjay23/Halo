@@ -1,180 +1,140 @@
 @import "tailwindcss";
 
 :root {
-	/* Base Colors */
-	--color-hero-bg: #02000f; /* Near-Black */
-	--color-section-bg: #1c1c1c; /* Charcoal Gray */
-	--color-label: #8c8c8c; /* Soft Gray */
+	/* Active halo accent — driven by the selected colorway */
+	--halo-color: #a9d6f5;
+	--halo-rgb: 169 214 245;
+}
 
-	/* Typography */
-	--color-text-primary: #ffffff; /* Pure White */
-	--color-text-secondary: #e6e6e6; /* Off-White */
-
-	/* Accents */
-	--color-accent: #00bfff; /* Neon Blue */
-	--color-accent-glow: #00ffc6; /* Cyan-Teal Glow */
-	--color-accent-purple: #7a5cff; /* Purple */
-	--color-accent-gradient: linear-gradient(90deg, #00bfff, #7a5cff);
-
-	--background: #02000f;
-	--foreground: #fff;
-	--font-plus-jakarta-sans: "Plus Jakarta Sans", Arial, Helvetica, sans-serif;
-	--font-manrope: "Manrope", Arial, Helvetica, sans-serif;
-	--font-dm-sans: "DM Sans", Arial, Helvetica, sans-serif;
-	--font-geist-mono: "Geist Mono", monospace;
+@theme {
+	/* Halo — Director's Cut palette */
+	--color-obsidian: #050507;
+	--color-obsidian-soft: #0b0b10;
+	--color-obsidian-raised: #121218;
+	--color-ink: #f4f3ef;
+	--color-muted: #a3a4ac;
+	--color-faint: #777882;
+	--color-hairline: rgb(255 255 255 / 0.1);
 }
 
 @theme inline {
-	/* Add colors here if you want to use them as variables */
-	--color-background: var(--background);
-	--color-foreground: var(--foreground);
-	--color-accent: var(--color-accent);
-	--color-accent-glow: var(--color-accent-glow);
-	--color-accent-purple: var(--color-accent-purple);
-	--color-accent-gradient: var(--color-accent-gradient);
-	--font-mono: var(--font-geist-mono);
-	--font-plus-jakarta-sans: var(--font-plus-jakarta-sans);
-	--font-manrope: var(--font-manrope);
-	--font-dm-sans: var(--font-dm-sans);
+	--color-halo: var(--halo-color);
+	--color-halo-soft: rgb(var(--halo-rgb) / 0.14);
+	--color-accent: var(--halo-color);
+	--color-background: #050507;
+
+	--font-plus-jakarta-sans: var(--font-jakarta-face), "Plus Jakarta Sans",
+		sans-serif;
+	--font-manrope: var(--font-manrope-face), "Manrope", sans-serif;
+	--font-mono: var(--font-geist-mono-face), "Geist Mono", ui-monospace,
+		monospace;
 }
 
-* {
-	box-sizing: border-box;
-}
+@layer base {
+	html {
+		scroll-behavior: auto;
+	}
 
-body {
-	background: var(--background);
-	color: var(--foreground);
-	font-family: var(--font-manrope);
-	scroll-behavior: smooth;
-	overflow-x: hidden;
-}
+	body {
+		background: var(--color-obsidian);
+		color: var(--color-ink);
+		font-family: var(--font-manrope-face), "Manrope", sans-serif;
+		overflow-x: hidden;
+		-webkit-font-smoothing: antialiased;
+	}
 
-html,
-body {
-	height: 100%;
-}
+	::selection {
+		background: rgb(var(--halo-rgb) / 0.32);
+		color: #ffffff;
+	}
 
-/* For modern browsers */
-body::-webkit-scrollbar {
-	width: 10px; /* scrollbar width */
-	height: 10px; /* for horizontal scroll */
-}
+	:focus-visible {
+		outline: 2px solid var(--halo-color);
+		outline-offset: 3px;
+	}
 
-body::-webkit-scrollbar-track {
-	background: transparent; /* or a subtle dark shade */
-}
-
-body::-webkit-scrollbar-thumb {
-	background: linear-gradient(
-		180deg,
-		#0ff 0%,
-		#09f 100%
-	); /* Halo neon gradient */
-	border-radius: 9999px; /* rounded edges */
-	border: 2px solid #0a0a0a; /* background color so thumb looks floating */
-}
-
-body::-webkit-scrollbar-thumb:hover {
-	background: linear-gradient(180deg, #0ff, #3ff);
-}
-
-/* For Firefox */
-* {
-	scrollbar-width: thin;
-	scrollbar-color: #09f transparent; /* thumb, track */
-}
-
-#smooth-wrapper {
-	height: 100%;
-	overflow: hidden;
-}
-
-#smooth-content {
-	will-change: transform;
-}
-
-.threed-canvas canvas {
-	background: transparent !important;
-}
-
-.threed-canvas {
-	background: transparent !important;
-	background-color: transparent !important;
-}
-
-canvas {
-	background: transparent !important;
-	background-color: transparent !important;
-}
-
-@media screen and (min-width: 500px) {
-	.threed-canvas canvas {
-		width: 600px !important;
+	* {
+		scrollbar-width: thin;
+		scrollbar-color: #2c2c35 transparent;
 	}
 }
-@media screen and (max-width: 500px) {
-	.threed-canvas canvas {
-		width: 300px !important;
+
+/* ── Hero motion ─────────────────────────────────────────────── */
+
+@keyframes halo-spin {
+	to {
+		transform: rotate(360deg);
 	}
 }
+
+@keyframes halo-float {
+	0%,
+	100% {
+		transform: translate3d(0, -1.1%, 0);
+	}
+	50% {
+		transform: translate3d(0, 1.3%, 0);
+	}
+}
+
+@keyframes halo-fade-up {
+	from {
+		opacity: 0;
+		transform: translate3d(0, 16px, 0);
+	}
+	to {
+		opacity: 1;
+		transform: translate3d(0, 0, 0);
+	}
+}
+
+@keyframes halo-line {
+	from {
+		transform: scaleX(0);
+	}
+	to {
+		transform: scaleX(1);
+	}
+}
+
+.hero-enter {
+	opacity: 0;
+	animation: halo-fade-up 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+	animation-delay: var(--enter-delay, 0s);
+}
+
+.hero-line {
+	transform-origin: left center;
+	animation: halo-line 1s cubic-bezier(0.16, 1, 0.3, 1) both;
+	animation-delay: var(--enter-delay, 0s);
+}
+
+@keyframes halo-scroll {
+	0% {
+		transform: translateY(-120%);
+	}
+	60%,
+	100% {
+		transform: translateY(300%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.001ms !important;
+		animation-iteration-count: 1 !important;
+		animation-delay: 0ms !important;
+		transition-duration: 0.001ms !important;
+		scroll-behavior: auto !important;
+	}
+}
+
+/* ── Legacy chapter support — removed as chapters are rebuilt ── */
 
 .responsive-container {
 	@apply max-w-[1200px] mx-auto px-4;
-}
-
-@keyframes bar0 {
-	0%,
-	100% {
-		height: 6px;
-	}
-	50% {
-		height: 12px;
-	}
-}
-
-@keyframes bar1 {
-	0%,
-	100% {
-		height: 10px;
-	}
-	50% {
-		height: 6px;
-	}
-}
-
-@keyframes bar2 {
-	0%,
-	100% {
-		height: 18px;
-	}
-	50% {
-		height: 14px;
-	}
-}
-
-@keyframes bar3 {
-	0%,
-	100% {
-		height: 6px;
-	}
-	50% {
-		height: 12px;
-	}
-}
-
-/* Tailwind arbitrary animations */
-.animate-bar0 {
-	animation: bar0 1s ease-in-out infinite;
-}
-.animate-bar1 {
-	animation: bar1 1s ease-in-out infinite;
-}
-.animate-bar2 {
-	animation: bar2 1s ease-in-out infinite;
-}
-.animate-bar3 {
-	animation: bar3 1s ease-in-out infinite;
 }
 
 @keyframes shine {
@@ -194,5 +154,5 @@ canvas {
 }
 
 span.swiper-pagination-bullet {
-	background-color: var(--color-accent) !important;
+	background-color: var(--halo-color) !important;
 }
