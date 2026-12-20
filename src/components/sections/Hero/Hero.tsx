@@ -1,8 +1,9 @@
 "use client";
 
+import { useEffect, type CSSProperties } from "react";
 import { HeroModelStage } from "@/components/models/HeroModelStage";
 import { useSoundState } from "@/components/shared/sound-provider";
-import { gsap, useGSAP } from "@/lib/gsap";
+import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { showToast } from "@/utils/toast";
 import { FaFacebookF } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
@@ -13,6 +14,10 @@ import {
 	MdKeyboardDoubleArrowUp,
 } from "react-icons/md";
 import { Element, Link } from "react-scroll";
+
+function enterDelay(delay: string) {
+	return { "--enter-delay": delay } as CSSProperties;
+}
 
 const heroStats = [
 	{ label: "Driver", value: "40 mm" },
@@ -59,86 +64,76 @@ const Hero = () => {
 				},
 			},
 		});
+	}, []);
 
-		const tl = gsap.timeline({ paused: true });
+	// Replay the shared entrance wave whenever the hero returns to view (and
+	// on reload). The initial run is driven by the boot state in <html>.
+	useEffect(() => {
+		const hero = document.getElementById("hero");
+		if (!hero) return;
+		const lines = Array.from(hero.querySelectorAll<HTMLElement>(".enter-line"));
+		const root = document.documentElement;
 
-		tl.fromTo(
-			".hero-text, .hero-text-outline",
-			{
-				y: 50,
-				opacity: 0,
-			},
-			{
-				y: 0,
-				opacity: 1,
-				duration: 1.5,
-				ease: "power3.inOut",
-			}
-		)
-			.fromTo(
-				".hero-cta",
-				{
-					scale: 0.6,
-					opacity: 0,
-				},
-				{
-					scale: 1,
-					opacity: 1,
-					duration: 1.5,
-					ease: "power3.out",
-				},
-				"<"
-			)
-			.fromTo(
-				"#social-links",
-				{
-					y: 50,
-					opacity: 0,
-				},
-				{
-					y: 0,
-					opacity: 1,
-					duration: 1.5,
-					ease: "power3.inOut",
-				},
-				"<"
+		// The line-rise masks clip the large text-shadow glow while the lines
+		// travel; release the clip as soon as both lines settle so "Pure" keeps
+		// its soft halo at rest.
+		const syncMasks = () => {
+			const running = lines.some((line) =>
+				line
+					.getAnimations()
+					.some((animation) => animation.playState === "running")
 			);
+			if (!running) hero.dataset.linesSettled = "true";
+		};
+		const onAnimationEnd = (event: AnimationEvent) => {
+			const target = event.target as HTMLElement | null;
+			if (!target?.classList?.contains("enter-line")) return;
+			syncMasks();
+		};
+		hero.addEventListener("animationend", onAnimationEnd);
+		// Covers late hydration after the boot wave already finished and
+		// static/skip modes where no animation ever runs.
+		syncMasks();
 
-		// Hold the original entrance until the aperture veil begins to open on
-		// first visits; repeat visits / direct links play it immediately.
-		let state: "idle" | "pending" | "played" = "idle";
-		const playEntrance = () => {
-			if (state === "played") {
-				tl.restart();
-				return;
-			}
-			if (state === "pending") return;
-			state = "pending";
-			const delay =
-				document.documentElement.dataset.entry === "intro" ? 1.72 : 0.05;
-			gsap.delayedCall(delay, () => {
-				state = "played";
-				if (document.documentElement.dataset.entry === "skip") return;
-				tl.restart();
-			});
+		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+			return () => {
+				hero.removeEventListener("animationend", onAnimationEnd);
+				delete hero.dataset.linesSettled;
+			};
+		}
+		let armed = false;
+
+		const replay = () => {
+			// Remove the animations, flush styles, then re-arm so every element
+			// restarts from zero with its own delay.
+			delete hero.dataset.linesSettled;
+			root.dataset.heroReplay = "off";
+			void hero.offsetWidth;
+			root.dataset.heroReplay = "play";
+		};
+		const maybeReplay = () => {
+			if (armed) replay();
 		};
 
-		gsap.timeline({
-			scrollTrigger: {
-				trigger: "#hero",
-				start: "top 70%",
-				end: "bottom 10%",
-				onEnter: playEntrance,
-				onEnterBack: playEntrance,
-			},
+		const trigger = ScrollTrigger.create({
+			trigger: hero,
+			start: "top 70%",
+			end: "bottom 50%",
+			onEnter: maybeReplay,
+			onEnterBack: maybeReplay,
 		});
-
-		const kick = window.setTimeout(() => {
-			if (window.scrollY < 120) playEntrance();
-		}, 80);
+		// Ignore the initial active-state callbacks on page load; only re-entry
+		// after leaving the hero should restart the wave.
+		const armTimer = window.setTimeout(() => {
+			armed = true;
+		}, 600);
 
 		return () => {
-			window.clearTimeout(kick);
+			window.clearTimeout(armTimer);
+			trigger.kill();
+			hero.removeEventListener("animationend", onAnimationEnd);
+			delete root.dataset.heroReplay;
+			delete hero.dataset.linesSettled;
 		};
 	}, []);
 
@@ -167,19 +162,20 @@ const Hero = () => {
 						onClick={toggleAmbient}
 						aria-label='Enable ambient sound'
 						aria-pressed={isPlaying}
-						className={`pointer-events-auto absolute top-15 md:top-17 left-1 lg:left-0 z-10 font-dm-sans text-[8px] md:text-[10px] lg:text-xs flex flex-col items-center bg-transparent border-0 p-0 cursor-pointer transition-all duration-500 ease-in-out ${
+						className={`enter-rise pointer-events-auto absolute top-15 md:top-17 left-1 lg:left-0 z-10 font-dm-sans text-[8px] md:text-[10px] lg:text-xs flex flex-col items-center bg-transparent border-0 p-0 cursor-pointer transition-all duration-500 ease-in-out ${
 							isPlaying
 								? "opacity-0 pointer-events-none"
-								: "opacity-100 animate-bounce"
-						}`}>
-						<MdKeyboardDoubleArrowUp />
+								: "opacity-100"
+						}`}
+						style={enterDelay("0.44s")}>
+						<MdKeyboardDoubleArrowUp className='animate-bounce' />
 						<p>Enable sound</p>
 					</button>
 					{/* Social links */}
 					<div
 						id='social-links'
-						className='pointer-events-auto flex items-center gap-2 absolute top-37.5 left-15 md:left-18 lg:left-20 text-xs md:text-sm z-10 text-white rotate-90'
-						style={{ transformOrigin: "left top" }}>
+						style={{ transformOrigin: "left top", ...enterDelay("0.48s") }}
+						className='enter-fade pointer-events-auto flex items-center gap-2 absolute top-37.5 left-15 md:left-18 lg:left-20 text-xs md:text-sm z-10 text-white rotate-90'>
 						<p className=' mb-0 drop-shadow-2xl'>Follow us</p>
 						<div className='h-[0.7px] w-8 bg-white' />
 						<div className='flex flex-col items-center gap-3 -rotate-90 ml-12 drop-shadow-2xl'>
@@ -221,40 +217,52 @@ const Hero = () => {
 
 				{/* Right-hand editorial column (stacks below the stage on mobile) */}
 				<div className='relative z-20 mx-auto flex w-full max-w-136 flex-col items-center px-6 pb-24 pt-3 text-center sm:px-8 lg:absolute lg:right-8 [@media(min-width:2000px)]:right-100 lg:top-1/2 lg:mx-0 lg:w-[clamp(280px,26vw,360px)] lg:max-w-none lg:-translate-y-1/2 lg:items-end lg:px-0 lg:pb-0 lg:pt-0 lg:text-right xl:right-12'>
-					<p className='font-dm-sans text-[11px] font-medium uppercase tracking-[0.28em] text-white/65'>
+					<p
+						className='enter-rise font-dm-sans text-[11px] font-medium uppercase tracking-[0.28em] text-white/65'
+						style={enterDelay("0.12s")}>
 						Halo — Over-ear audio
 					</p>
 
 					<h1 className='mt-4 flex flex-col items-center font-extrabold lg:items-end'>
-						<span
-							className='hero-text text-[clamp(3.4rem,min(5.2vw,9.5svh),5.25rem)] font-extrabold leading-[0.95] tracking-tight font-dm-sans text-transparent bg-clip-text [-webkit-text-stroke:1px_#ffffff7a]'
-							style={{
-								backgroundImage: "url('/hero-texture.jpg')",
-								backgroundSize: "cover",
-								backgroundPosition: "center",
-								filter: "drop-shadow(4px 4px 8px rgba(0, 0, 0, 0.5))",
-							}}>
-							Pure
+						<span className='hero-line-mask block px-1 -mx-1 pb-2 -mb-2'>
+							<span
+								className='hero-text enter-line block text-[clamp(3.4rem,min(5.2vw,9.5svh),5.25rem)] font-extrabold leading-[0.95] tracking-tight font-dm-sans text-transparent bg-clip-text [-webkit-text-stroke:1px_#ffffff7a]'
+								style={{
+									backgroundImage: "url('/hero-texture.jpg')",
+									backgroundSize: "cover",
+									backgroundPosition: "center",
+									filter: "drop-shadow(4px 4px 8px rgba(0, 0, 0, 0.5))",
+									...enterDelay("0.16s"),
+								}}>
+								Pure
+							</span>
 						</span>
-						<span
-							className='hero-text-outline mt-2 block text-[clamp(1.5rem,min(2.4vw,4.6svh),2.35rem)] font-extrabold text-transparent [-webkit-text-stroke:1px_#00BFFF] leading-tight font-plus-jakarta-sans'
-							style={{
-								filter: "drop-shadow(4px 4px 8px rgba(0, 0, 0, 0.5))",
-							}}>
-							Immersive Sound
+						<span className='hero-line-mask mt-2 block px-1 -mx-1 py-1 -my-1'>
+							<span
+								className='hero-text-outline enter-line block text-[clamp(1.5rem,min(2.4vw,4.6svh),2.35rem)] font-extrabold text-transparent [-webkit-text-stroke:1px_#00BFFF] leading-tight font-plus-jakarta-sans'
+								style={{
+									filter: "drop-shadow(4px 4px 8px rgba(0, 0, 0, 0.5))",
+									...enterDelay("0.26s"),
+								}}>
+								Immersive Sound
+							</span>
 						</span>
 					</h1>
 
-					<p className='mt-5 max-w-104 text-[15px] leading-relaxed text-white/90'>
+					<p
+						className='enter-rise mt-5 max-w-104 text-[15px] leading-relaxed text-white/90'
+						style={enterDelay("0.38s")}>
 						An over-ear headphone built around silence, warm metal and a
 						single ring of light. Engineered to disappear, so all that
 						remains is the music.
 					</p>
 
-					<div className='hero-cta mt-7 flex flex-wrap items-center justify-center gap-3 lg:justify-end'>
+					<div
+						className='hero-cta enter-cta mt-7 flex flex-wrap items-center justify-center gap-3 lg:justify-end'
+						style={enterDelay("0.48s")}>
 						<Link
 							to='products'
-							className='relative group overflow-hidden text-sm bg-white/5 backdrop-blur-md border border-white/30 px-8 py-4 rounded-[4rem] transition-all duration-500 shadow-[inset_3px_3px_10px_rgba(255,255,255,0.5)] active:scale-[0.90]'>
+							className='cursor-pointer relative group overflow-hidden text-sm bg-white/5 backdrop-blur-md border border-white/30 px-8 py-4 rounded-[4rem] transition-all duration-500 shadow-[inset_3px_3px_10px_rgba(255,255,255,0.5)] active:scale-[0.90]'>
 							<div className='relative z-3 flex items-center gap-2'>
 								<span className=' font-bold font-plus-jakarta-sans'>
 									Explore Features
@@ -276,16 +284,17 @@ const Hero = () => {
 							smooth={true}
 							duration={500}
 							offset={-50}
-							className='inline-flex items-center justify-center rounded-[4rem] border border-white/25 bg-white/5 px-7 py-4 text-sm font-bold font-plus-jakarta-sans text-white backdrop-blur-md transition-all duration-500 hover:border-accent/60 hover:text-accent active:scale-[0.90]'>
+							className='cursor-pointer inline-flex items-center justify-center rounded-[4rem] border border-white/25 bg-white/5 px-7 py-4 text-sm font-bold font-plus-jakarta-sans text-white backdrop-blur-md transition-all duration-500 hover:border-accent/60 hover:text-accent active:scale-[0.90]'>
 							View specifications
 						</Link>
 					</div>
 
 					<dl className='mt-8 grid w-full max-w-88 grid-cols-4 gap-3 border-t border-white/15 pt-4 lg:ml-auto'>
-						{heroStats.map((stat) => (
+						{heroStats.map((stat, index) => (
 							<div
 								key={stat.label}
-								className='flex flex-col items-center gap-0.5 lg:items-end'>
+								style={enterDelay(`${0.58 + index * 0.05}s`)}
+								className='enter-rise flex flex-col items-center gap-0.5 lg:items-end'>
 								<dt className='font-dm-sans text-[9px] uppercase tracking-[0.18em] text-white/50'>
 									{stat.label}
 								</dt>
@@ -300,8 +309,12 @@ const Hero = () => {
 				{/* Scroll Indicator */}
 				<div
 					className={`scroll-indicator absolute bottom-3 md:bottom-10 left-[50%] translate-x-[-50%] z-10 font-dm-sans text-xs flex flex-col items-center animate-pulse`}>
-					<p>Scroll to see more</p>
-					<MdKeyboardDoubleArrowDown />
+					<div
+						className='enter-fade flex flex-col items-center'
+						style={enterDelay("0.7s")}>
+						<p>Scroll to see more</p>
+						<MdKeyboardDoubleArrowDown />
+					</div>
 				</div>
 			</section>
 		</Element>

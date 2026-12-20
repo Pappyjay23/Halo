@@ -22,6 +22,16 @@
 	--font-manrope: "Manrope", Arial, Helvetica, sans-serif;
 	--font-dm-sans: "DM Sans", Arial, Helvetica, sans-serif;
 	--font-geist-mono: "Geist Mono", monospace;
+	/* Base clock for the shared Hero + Navbar entrance wave */
+	--enter-base: 0s;
+}
+
+html[data-entry="intro"] {
+	--enter-base: 1.72s;
+}
+
+html[data-entry="hero"] {
+	--enter-base: 0.05s;
 }
 
 @theme inline {
@@ -280,6 +290,190 @@ span.swiper-pagination-bullet {
 	}
 }
 
+/* ── Shared Hero + Navbar entrance wave ──────────────────────── */
+
+@keyframes enter-rise {
+	from {
+		opacity: 0;
+		transform: translate3d(0, 26px, 0) scale(0.985);
+	}
+	to {
+		opacity: 1;
+		transform: translate3d(0, 0, 0) scale(1);
+	}
+}
+
+@keyframes enter-rise-down {
+	from {
+		opacity: 0;
+		transform: translate3d(0, -20px, 0);
+	}
+	to {
+		opacity: 1;
+		transform: translate3d(0, 0, 0);
+	}
+}
+
+@keyframes enter-line {
+	from {
+		transform: translate3d(0, 122%, 0);
+	}
+	to {
+		transform: translate3d(0, 0, 0);
+	}
+}
+
+@keyframes enter-stage {
+	from {
+		opacity: 0;
+		transform: scale(0.93);
+		filter: blur(10px);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+		filter: blur(0px);
+	}
+}
+
+@keyframes enter-cta {
+	from {
+		opacity: 0;
+		transform: translate3d(0, 22px, 0) scale(0.94);
+	}
+	to {
+		opacity: 1;
+		transform: translate3d(0, 0, 0) scale(1);
+	}
+}
+
+@keyframes enter-fade {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+/*
+ * One wave at boot (timed to the veil opening on first visits) that replays
+ * whenever the hero scrolls back into view. Navbar items ride the boot wave
+ * only; hero items restart via `data-hero-replay` on <html>.
+ * Static, skipped, reduced-motion and no-JS states keep the composed layout.
+ */
+
+/* Boot wave — navbar */
+html[data-entry="intro"] #navbar .enter-fade,
+html[data-entry="hero"] #navbar .enter-fade {
+	animation: enter-fade 0.65s ease backwards;
+	animation-delay: calc(var(--enter-base) + var(--enter-delay, 0s));
+}
+
+html[data-entry="intro"] #navbar .enter-rise-down,
+html[data-entry="hero"] #navbar .enter-rise-down {
+	animation: enter-rise-down 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+	animation-delay: calc(var(--enter-base) + var(--enter-delay, 0s));
+}
+
+/* Boot wave — hero (suppressed once a replay has taken over) */
+html[data-entry="intro"]:not([data-hero-replay]) #hero .enter-rise,
+html[data-entry="hero"]:not([data-hero-replay]) #hero .enter-rise {
+	animation: enter-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+	animation-delay: calc(var(--enter-base) + var(--enter-delay, 0s));
+}
+
+html[data-entry="intro"]:not([data-hero-replay]) #hero .enter-cta,
+html[data-entry="hero"]:not([data-hero-replay]) #hero .enter-cta {
+	animation: enter-cta 0.75s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+	animation-delay: calc(var(--enter-base) + var(--enter-delay, 0s));
+}
+
+html[data-entry="intro"]:not([data-hero-replay]) #hero .enter-line,
+html[data-entry="hero"]:not([data-hero-replay]) #hero .enter-line {
+	animation: enter-line 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+	animation-delay: calc(var(--enter-base) + var(--enter-delay, 0s));
+}
+
+html[data-entry="intro"]:not([data-hero-replay]) #hero .enter-stage,
+html[data-entry="hero"]:not([data-hero-replay]) #hero .enter-stage {
+	animation: enter-stage 0.95s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+	animation-delay: calc(var(--enter-base) + var(--enter-delay, 0s));
+}
+
+html[data-entry="intro"]:not([data-hero-replay]) #hero .enter-fade,
+html[data-entry="hero"]:not([data-hero-replay]) #hero .enter-fade {
+	animation: enter-fade 0.65s ease backwards;
+	animation-delay: calc(var(--enter-base) + var(--enter-delay, 0s));
+}
+
+/* Replay wave on hero re-entry (base delay is always zero) */
+html[data-hero-replay="play"] #hero .enter-rise {
+	animation: enter-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+	animation-delay: var(--enter-delay, 0s);
+}
+
+html[data-hero-replay="play"] #hero .enter-cta {
+	animation: enter-cta 0.75s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+	animation-delay: var(--enter-delay, 0s);
+}
+
+html[data-hero-replay="play"] #hero .enter-line {
+	animation: enter-line 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+	animation-delay: var(--enter-delay, 0s);
+}
+
+html[data-hero-replay="play"] #hero .enter-stage {
+	animation: enter-stage 0.95s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+	animation-delay: var(--enter-delay, 0s);
+}
+
+html[data-hero-replay="play"] #hero .enter-fade {
+	animation: enter-fade 0.65s ease backwards;
+	animation-delay: var(--enter-delay, 0s);
+}
+
+/*
+ * Line masks clip the line-rise reveal only while it is running. Once
+ * `data-lines-settled` is set (after animationend, or immediately for
+ * static/skip/late hydration), overflow returns to visible so the hero's
+ * text-shadow / drop-shadow glow is never clipped into a rectangle.
+ */
+.hero-line-mask {
+	overflow: visible;
+}
+
+html[data-entry="intro"] #hero:not([data-lines-settled]) .hero-line-mask,
+html[data-entry="hero"] #hero:not([data-lines-settled]) .hero-line-mask,
+html[data-hero-replay="play"] #hero:not([data-lines-settled]) .hero-line-mask {
+	overflow: hidden;
+}
+
+/* While orbiting the hero model, keep the drag cursor consistent. */
+html.hero-dragging,
+html.hero-dragging * {
+	cursor: grabbing !important;
+	user-select: none !important;
+	-webkit-user-select: none !important;
+}
+
+@keyframes volume-pulse {
+	from {
+		transform: scale(0.92);
+		filter: drop-shadow(0 0 2px #00bfff);
+	}
+	to {
+		transform: scale(1.18);
+		filter: drop-shadow(0 0 12px #00ffc6) drop-shadow(0 0 20px #7a5cff);
+	}
+}
+
+.volume-btn {
+	display: inline-flex;
+	transform-origin: center;
+	animation: volume-pulse 2s ease-in-out 1s infinite alternate;
+}
+
 .intro-veil {
 	display: none;
 }
@@ -500,6 +694,56 @@ html[data-entry="intro"] .intro-veil::before {
 
 .site-menu[data-open="true"] .site-menu-foot {
 	transition-delay: 0.36s;
+}
+
+/* ── Hero live scene layer ───────────────────────────────────── */
+
+.hero-scene-layer,
+.hero-scene-layer * {
+	pointer-events: none !important;
+}
+
+.hero-scene-layer canvas {
+	display: block;
+}
+
+/* ── Specifications stage ────────────────────────────────────── */
+
+/* Heading line masks clip only while the chapter wave is moving lines. */
+.spec-line-mask {
+	overflow: visible;
+}
+
+section[data-spec-mask="on"] .spec-line-mask {
+	overflow: hidden;
+}
+
+@keyframes spec-drift {
+	from {
+		transform: translate3d(0, -3px, 0);
+	}
+	to {
+		transform: translate3d(0, 4px, 0);
+	}
+}
+
+.spec-drift {
+	animation: spec-drift 7s ease-in-out infinite alternate;
+}
+
+@keyframes spec-caption-in {
+	from {
+		opacity: 0;
+		transform: translate3d(0, 6px, 0);
+	}
+	to {
+		opacity: 1;
+		transform: translate3d(0, 0, 0);
+	}
+}
+
+.spec-caption {
+	animation: spec-caption-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

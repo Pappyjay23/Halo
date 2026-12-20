@@ -1,257 +1,404 @@
 "use client";
 
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { Element } from "react-scroll";
-import { useState, useRef, useEffect } from "react";
-import gsap from "gsap";
-import { useGSAP } from "@gsap/react";
+import {
+	useEffect,
+	useRef,
+	useState,
+	useSyncExternalStore,
+	type CSSProperties,
+} from "react";
+import { gsap, ScrollTrigger } from "@/lib/gsap";
+import { specs } from "@/lib/specs";
 
-const accordionItems = [
+const SpecCaptureScene = dynamic(
+	() => import("@/components/models/SpecCaptureScene"),
 	{
-		id: "general-features",
-		title: "General Features",
-		content: [
-			"High-resolution audio support",
-			"Premium build quality",
-			"Ergonomic design",
-			"Multiple connectivity options",
-		],
-	},
-	{
-		id: "battery",
-		title: "Battery",
-		content: [
-			"Up to 30 hours playback time",
-			"Quick charge: 15 minutes for 3 hours",
-			"USB-C charging port",
-			"Battery level indicator",
-		],
-	},
-	{
-		id: "bluetooth",
-		title: "Bluetooth® Specification",
-		content: [
-			"Bluetooth 5.2 technology",
-			"aptX HD codec support",
-			"10-meter range",
-			"Multi-device pairing",
-		],
-	},
-	{
-		id: "noise-cancelling",
-		title: "Noise Cancelling",
-		content: [
-			"Active noise cancellation (ANC)",
-			"Ambient sound mode",
-			"Adaptive noise control",
-			"Wind noise reduction",
-		],
-	},
-	{
-		id: "amplifier",
-		title: "Portable Headphone Amplifier",
-		content: [
-			"Built-in DAC/amplifier",
-			"High impedance driver support",
-			"Low distortion output",
-			"Customizable EQ settings",
-		],
-	},
-	{
-		id: "processor",
-		title: "Processor/Transmitter",
-		content: [
-			"Advanced DSP chip",
-			"Real-time audio processing",
-			"Low-latency transmission",
-			"Automatic gain control",
-		],
-	},
-	{
-		id: "whats-in-box",
-		title: "What's In The Box",
-		content: [
-			"Wireless headphones",
-			"USB-C charging cable",
-			"3.5mm audio cable",
-			"Carrying case",
-			"Quick start guide",
-		],
-	},
-];
+		ssr: false,
+		loading: () => null,
+	}
+);
+
+const captureSubscribe = () => () => {};
+const captureEnabled = () =>
+	typeof window !== "undefined" &&
+	Boolean(
+		(window as Window & { __HALO_SPEC_CAPTURE__?: boolean })
+			.__HALO_SPEC_CAPTURE__
+	);
 
 const Specs = () => {
-	const [openItem, setOpenItem] = useState<string | null>(null);
+	const [openId, setOpenId] = useState(specs[0].id);
+	const sectionRef = useRef<HTMLElement>(null);
+	const openItem = specs.find((item) => item.id === openId) ?? specs[0];
+	const captureMode = useSyncExternalStore(
+		captureSubscribe,
+		captureEnabled,
+		() => false
+	);
 
-	// refs for GSAP to control heights
-	const contentRefs = useRef<(HTMLDivElement | null)[]>([]);
-
-	useEffect(() => {
-		// initialize all closed
-		accordionItems.forEach((_, i) => {
-			if (contentRefs.current[i]) {
-				gsap.set(contentRefs.current[i], {
-					height: 0,
-					opacity: 0,
-					overflow: "hidden",
-				});
-			}
-		});
-	}, []);
-
-	const toggleItem = (id: string, index: number) => {
-		if (openItem === id) {
-			gsap.to(contentRefs.current[index], {
-				height: 0,
-				opacity: 0,
-				duration: 1,
-				ease: "power2.inOut",
-			});
-			setOpenItem(null);
-		} else {
-			// close currently open
-			if (openItem !== null) {
-				const prevIndex = accordionItems.findIndex((i) => i.id === openItem);
-				if (prevIndex !== -1 && contentRefs.current[prevIndex]) {
-					gsap.to(contentRefs.current[prevIndex], {
-						height: 0,
-						opacity: 0,
-						duration: 1,
-						ease: "power2.inOut",
-					});
-				}
-			}
-			// open new
-			gsap.to(contentRefs.current[index], {
-				height: "auto",
-				opacity: 1,
-				duration: 1,
-				ease: "power2.inOut",
-			});
-			setOpenItem(id);
-		}
+	const openPanel = (id: string) => {
+		if (id === openId) return;
+		setOpenId(id);
 	};
 
-	useGSAP(() => {
-		gsap.fromTo(
-			".spec-img",
-			{
-				rotate: 0,
-			},
-			{
-				rotate: 20,
-				duration: 2,
-				repeat: -1,
-				yoyo: true,
-				ease: "power1.inOut",
-			}
+	// Chapter wave: plays staggered when Specifications enters, reverses as it
+	// leaves, and replays on return. Content is server-rendered visible and
+	// only hidden once JS + motion preferences allow it.
+	useEffect(() => {
+		const section = sectionRef.current;
+		if (!section) return;
+		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+		const eyebrow = section.querySelector<HTMLElement>("[data-spec-eyebrow]");
+		const lines = Array.from(
+			section.querySelectorAll<HTMLElement>("[data-spec-line]")
+		);
+		const intro = section.querySelector<HTMLElement>("[data-spec-intro]");
+		const stage = section.querySelector<HTMLElement>("[data-spec-stage]");
+		const glow = section.querySelector<HTMLElement>("[data-spec-glow]");
+		const accordion = section.querySelector<HTMLElement>(
+			"[data-spec-accordion]"
+		);
+		const rows = Array.from(
+			section.querySelectorAll<HTMLElement>("[data-spec-row]")
 		);
 
-		const tl = gsap.timeline({ paused: true });
-		tl.fromTo(
-			".spec-title",
-			{
+		// Start every target explicitly: GSAP's staggered `fromTo` tweens in a
+		// paused timeline only pre-render their first target, which would pop the
+		// remaining lines/rows when their tweens begin.
+		if (glow) gsap.set(glow, { opacity: 0, scale: 0.82 });
+		if (eyebrow) gsap.set(eyebrow, { opacity: 0, y: 16 });
+		if (lines.length) gsap.set(lines, { yPercent: 120 });
+		if (intro) gsap.set(intro, { opacity: 0, y: 18 });
+		if (stage) {
+			gsap.set(stage, {
 				opacity: 0,
-				y: 20,
-			},
-			{ opacity: 1, y: 0, duration: 1, ease: "power2.in" }
-		).fromTo(
-			".accordion-item",
-			{
-				opacity: 0,
-				y: 20,
-			},
-			{
-				opacity: 1,
-				y: 0,
-				duration: 1,
-				delay: 0.5,
-				stagger: 0.1,
-				ease: "power2.in",
-			},
-			"<"
-		);
+				y: 24,
+				scale: 0.94,
+				filter: "blur(10px)",
+			});
+		}
+		if (accordion) gsap.set(accordion, { opacity: 0 });
+		if (rows.length) gsap.set(rows, { opacity: 0, y: 20 });
 
-		gsap.timeline({
-			scrollTrigger: {
-				trigger: "#specs",
-				start: "top 98%",
-				end: "bottom top",
-				onEnter: () => {
-					tl.restart();
-				},
-				onEnterBack: () => {
-					tl.restart();
-				},
+		const timeline = gsap.timeline({
+			paused: true,
+			defaults: { ease: "power4.out" },
+			onComplete: () => {
+				delete section.dataset.specMask;
 			},
 		});
-	});
+
+		if (glow) {
+			timeline.to(
+				glow,
+				{ opacity: 1, scale: 1, duration: 1.15, ease: "power2.out" },
+				0
+			);
+		}
+		if (eyebrow) {
+			timeline.to(eyebrow, { opacity: 1, y: 0, duration: 0.55 }, 0);
+		}
+		if (lines.length) {
+			timeline.to(lines, { yPercent: 0, duration: 0.9, stagger: 0.1 }, 0.08);
+		}
+		if (intro) {
+			timeline.to(intro, { opacity: 1, y: 0, duration: 0.65 }, 0.26);
+		}
+		if (stage) {
+			timeline.to(
+				stage,
+				{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.95 },
+				0.14
+			);
+		}
+		if (accordion) {
+			timeline.to(
+				accordion,
+				{ opacity: 1, duration: 0.35, ease: "power2.out" },
+				0.28
+			);
+		}
+		if (rows.length) {
+			timeline.to(
+				rows,
+				{ opacity: 1, y: 0, duration: 0.55, stagger: 0.055 },
+				0.32
+			);
+		}
+
+		// Keep the heading lines clipped while they travel (forward or reverse);
+		// the clip is released on completion so the outline glow stays soft.
+		const setMask = () => {
+			section.dataset.specMask = "on";
+		};
+
+		const trigger = ScrollTrigger.create({
+			trigger: section,
+			start: "top 68%",
+			end: "bottom 55%",
+			animation: timeline,
+			toggleActions: "play reverse play reverse",
+			invalidateOnRefresh: true,
+			onEnter: setMask,
+			onEnterBack: setMask,
+			onLeave: setMask,
+			onLeaveBack: setMask,
+		});
+
+		// Deep links / restored scroll positions start inside the active range:
+		// play the wave immediately instead of leaving content hidden.
+		if (trigger.isActive) {
+			setMask();
+			timeline.play(0);
+		}
+
+		return () => {
+			trigger.kill();
+			timeline.kill();
+			const targets = [
+				eyebrow,
+				...lines,
+				intro,
+				stage,
+				glow,
+				accordion,
+				...rows,
+			].filter((element): element is HTMLElement => Boolean(element));
+			gsap.set(targets, { clearProps: "opacity,transform,filter" });
+			delete section.dataset.specMask;
+		};
+	}, []);
+
+	// Expanding a different accordion item changes the section height; keep the
+	// exit trigger aligned once the row transition settles.
+	const didMount = useRef(false);
+	useEffect(() => {
+		if (!didMount.current) {
+			didMount.current = true;
+			return;
+		}
+		const timer = window.setTimeout(() => ScrollTrigger.refresh(), 560);
+		return () => window.clearTimeout(timer);
+	}, [openId]);
+
 	return (
-		<Element name='specs' id='specs'>
-			<section className='min-h-[60vh] bg-[linear-gradient(to_bottom,#09002D_0%,#06001E_50%,#02000F_100%)] w-full py-10 lg:py-20 relative'>
-                <div className="absolute top-0 left-0 w-full h-full bg-[#06001E]/50 lg:bg-transparent z-2" />
-				<div className='w-75 h-75 md:w-150 md:h-150 [@media(min-width:2000px)]:w-[800px] [@media(min-width:2000px)]:h-[800px] absolute -left-7.5 spec-img z-1'>
-					<Image
-						src='/spec-img.png'
-						fill
-						alt='specs'
-						className='object-cover'
+		<>
+			{captureMode && <SpecCaptureScene specId={openId} />}
+			<Element name='specs' id='specs'>
+				<section
+					ref={sectionRef}
+					className='relative w-full overflow-hidden bg-[linear-gradient(to_bottom,#09002D_0%,#06001E_50%,#02000F_100%)] py-20 lg:py-28 xl:py-32'>
+					{/* Ambient glow, carrying the hero's blue-violet light into the chapter */}
+					<div
+						aria-hidden='true'
+						data-spec-glow
+						className='pointer-events-none absolute -left-40 top-1/4 h-130 w-130 rounded-full bg-[radial-gradient(circle,rgba(62,102,255,0.18),transparent_68%)] blur-3xl'
 					/>
-				</div>
-				<div className='responsive-container flex justify-center lg:justify-end [@media(min-width:2000px)]:justify-center z-3 relative'>
-					<div className='max-w-2xl w-full'>
-						<h1 className='text-3xl md:text-4xl font-extrabold font-plus-jakarta-sans text-white text-center mb-8 spec-title opacity-0 drop-shadow-black'>
-							Specifications and Features
-						</h1>
 
-						<div className='w-full space-y-2'>
-							{accordionItems.map((item, index) => {
-								const isOpen = openItem === item.id;
+					<div className='relative z-10 mx-auto w-full max-w-300 px-5 sm:px-8 lg:px-10'>
+						<div className='grid gap-10 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-x-14 lg:gap-y-8 xl:gap-x-20'>
+							{/* Header */}
+							<div className='lg:col-start-2 lg:row-start-1'>
+								<p
+									data-spec-eyebrow
+									className='font-dm-sans text-[11px] font-medium uppercase tracking-[0.28em] text-white/55'>
+									Specifications
+								</p>
+								<h2 className='mt-4 font-plus-jakarta-sans text-4xl font-extrabold leading-[1.02] tracking-tight md:text-5xl xl:text-[3.4rem]'>
+									<span className='spec-line-mask block pb-1 -mb-1'>
+										<span data-spec-line className='block text-white'>
+											Built around
+										</span>
+									</span>
+									<span className='spec-line-mask block pb-1 -mb-1'>
+										<span
+											data-spec-line
+											className='block text-transparent [-webkit-text-stroke:1px_#00BFFF] drop-shadow-[0_0_18px_rgba(0,191,255,0.22)]'>
+											silence.
+										</span>
+									</span>
+								</h2>
+								<p
+									data-spec-intro
+									className='mt-5 max-w-120 font-manrope text-base leading-relaxed text-white/70 md:text-lg'>
+									The parts you see, and the ones you don&apos;t.
+								</p>
+							</div>
 
-								return (
-									<div
-										key={item.id}
-										onClick={() => toggleItem(item.id, index)}
-										className='border-b border-white/30 backdrop-blur-sm overflow-hidden cursor-pointer accordion-item'>
-										<button
-											onClick={() => toggleItem(item.id, index)}
-											className='w-full px-2 pt-2 text-left text-sm md:text-base font-medium text-white flex justify-between items-center cursor-pointer'>
-											<span>{item.title}</span>
-											<svg
-												className={`w-5 h-5 transition-transform duration-500 ease-in-out ${
-													isOpen ? "rotate-180" : ""
-												}`}
-												fill='none'
-												stroke='currentColor'
-												viewBox='0 0 24 24'>
-												<path
-													strokeLinecap='round'
-													strokeLinejoin='round'
-													strokeWidth={2}
-													d='M19 9l-7 7-7-7'
-												/>
-											</svg>
-										</button>
+							{/* Instrument stage: pre-rendered studio views driven by the accordion */}
+							<div className='lg:sticky lg:top-28 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start'>
+								<div
+									data-spec-stage
+									className='relative mx-auto w-full max-w-105 lg:max-w-135'>
+									<div className='relative overflow-hidden rounded-4xl border border-white/10 bg-[#060725]/60 shadow-[0_30px_80px_rgba(2,2,16,0.55)]'>
+										<div className='relative aspect-square w-full overflow-hidden'>
+											{/* Stage backdrop: halo glow, grid, blueprint rings + corner marks */}
+											<div
+												aria-hidden='true'
+												className='pointer-events-none absolute inset-0'>
+												<div className='absolute inset-0 flex items-center justify-center'>
+													<div className='h-[62%] w-[62%] rounded-full bg-[radial-gradient(circle,rgba(58,103,255,0.34)_0%,rgba(122,92,255,0.16)_45%,transparent_70%)] blur-3xl' />
+												</div>
+												<div className='absolute inset-0 opacity-45 bg-[linear-gradient(to_right,rgb(160_190_255/0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgb(160_190_255/0.08)_1px,transparent_1px)] bg-size-[48px_48px] mask-[radial-gradient(ellipse_70%_70%_at_50%_50%,black_20%,transparent_78%)]' />
+												<div className='absolute left-1/2 top-1/2 aspect-square w-[82%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgb(160_190_255/0.12)]' />
+												<div className='absolute left-1/2 top-1/2 aspect-square w-[62%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[rgb(160_190_255/0.12)]' />
+												<span className='absolute left-4 top-4 h-4 w-4 border-l border-t border-white/25' />
+												<span className='absolute right-4 top-4 h-4 w-4 border-r border-t border-white/25' />
+												<span className='absolute bottom-4 left-4 h-4 w-4 border-b border-l border-white/25' />
+												<span className='absolute bottom-4 right-4 h-4 w-4 border-b border-r border-white/25' />
+											</div>
 
-										<div
-											ref={(el) => {
-												contentRefs.current[index] = el;
-											}}
-											className='px-6 pt-2 pb-4 text-sm md:text-base text-gray-200'>
-											<ul className='space-y-2'>
-												{item.content.map((feature, i) => (
-													<li key={i}>• {feature}</li>
-												))}
-											</ul>
+											{/* Pre-rendered views from the same lighting/camera rig as the hero */}
+											<div
+												data-spec-stills=''
+												className='spec-drift pointer-events-none absolute inset-0'>
+												{specs.map((item) => {
+													const active = item.id === openItem.id;
+													const first = item.id === specs[0].id;
+													return (
+														<Image
+															key={item.id}
+															src={item.view}
+															alt={active ? item.imageAlt : ""}
+															aria-hidden={!active}
+															fill
+															sizes='(max-width: 1023px) 420px, 540px'
+															loading={first ? "eager" : "lazy"}
+															fetchPriority={first ? "high" : "auto"}
+															className={`object-contain transition-[opacity,transform,filter] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+																active
+																	? "scale-100 opacity-100 blur-none"
+																	: "scale-[0.96] opacity-0 blur-[3px]"
+															}`}
+														/>
+													);
+												})}
+											</div>
+										</div>
+
+										<div className='relative flex items-center justify-between gap-4 border-t border-white/10 px-5 py-4'>
+											<p
+												aria-live='polite'
+												className='font-dm-sans text-sm text-white/65'>
+												<span
+													key={openItem.id}
+													className='spec-caption inline-block'>
+													{openItem.caption}
+												</span>
+											</p>
+											<span
+												key={`index-${openItem.id}`}
+												className='spec-caption font-dm-sans text-[11px] uppercase tracking-[0.2em] text-white/35'>
+												{openItem.index} / 0{specs.length}
+											</span>
 										</div>
 									</div>
-								);
-							})}
+								</div>
+							</div>
+
+							{/* Accordion */}
+							<div
+								data-spec-accordion
+								className='border-t border-white/12 lg:col-start-2 lg:row-start-2'>
+								{specs.map((item) => {
+									const isOpen = item.id === openId;
+									return (
+										<div
+											key={item.id}
+											data-spec-row
+											className='border-b border-white/12'>
+											<h3>
+												<button
+													type='button'
+													id={`spec-trigger-${item.id}`}
+													aria-expanded={isOpen}
+													aria-controls={`spec-panel-${item.id}`}
+													onClick={() => openPanel(item.id)}
+													className='group flex w-full cursor-pointer items-center gap-4 py-4 text-left md:py-5'>
+													<span
+														className={`w-7 shrink-0 font-dm-sans text-xs tracking-[0.16em] transition-colors duration-300 ${
+															isOpen
+																? "text-[#7fd4ff]"
+																: "text-white/35 group-hover:text-white/60"
+														}`}>
+														{item.index}
+													</span>
+													<span
+														className={`flex-1 font-plus-jakarta-sans text-base font-semibold transition-colors duration-300 md:text-lg ${
+															isOpen
+																? "text-white"
+																: "text-white/75 group-hover:text-white"
+														}`}>
+														{item.title}
+													</span>
+													<svg
+														viewBox='0 0 24 24'
+														fill='none'
+														stroke='currentColor'
+														strokeWidth='1.6'
+														strokeLinecap='round'
+														strokeLinejoin='round'
+														aria-hidden='true'
+														className={`h-4 w-4 shrink-0 transition-[transform,color] duration-500 ease-out ${
+															isOpen
+																? "rotate-180 text-[#7fd4ff]"
+																: "text-white/45 group-hover:text-white/80"
+														}`}>
+														<path d='M6 9l6 6 6-6' />
+													</svg>
+												</button>
+											</h3>
+											<div
+												id={`spec-panel-${item.id}`}
+												role='region'
+												aria-labelledby={`spec-trigger-${item.id}`}
+												aria-hidden={!isOpen}
+												inert={!isOpen}
+												className={`grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+													isOpen
+														? "grid-rows-[1fr] opacity-100"
+														: "grid-rows-[0fr] opacity-0"
+												}`}>
+												<div className='overflow-hidden'>
+													<ul className='grid gap-x-6 gap-y-2 pb-5 pl-11 pr-2 sm:grid-cols-2'>
+														{item.features.map((feature, featureIndex) => (
+															<li
+																key={feature}
+																style={
+																	{
+																		transitionDelay: isOpen
+																			? `${120 + featureIndex * 45}ms`
+																			: "0ms",
+																	} as CSSProperties
+																}
+																className={`flex items-start gap-2.5 font-manrope text-sm leading-relaxed text-white/70 transition-[opacity,transform] duration-500 ease-out ${
+																	isOpen
+																		? "translate-y-0 opacity-100"
+																		: "translate-y-1 opacity-0"
+																}`}>
+																<span
+																	aria-hidden='true'
+																	className='mt-2 h-1 w-1 shrink-0 rounded-full bg-[#7fd4ff]'
+																/>
+																{feature}
+															</li>
+														))}
+													</ul>
+												</div>
+											</div>
+										</div>
+									);
+								})}
+							</div>
 						</div>
 					</div>
-				</div>
-			</section>
-		</Element>
+				</section>
+			</Element>
+		</>
 	);
 };
 

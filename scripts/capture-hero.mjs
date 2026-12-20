@@ -53,9 +53,13 @@ async function markSeen(page) {
 async function waitForScene(page, label) {
 	await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
 	try {
-		await page.waitForSelector('[data-hero-stage][data-scene-ready="true"]', {
-			timeout: 90000,
-		});
+		await page.waitForSelector(
+			'[data-hero-stage][data-scene-ready="true"]',
+			{
+				state: "attached",
+				timeout: 90000,
+			}
+		);
 		console.log(`[${label}] live scene ready`);
 		return true;
 	} catch {
@@ -84,18 +88,36 @@ try {
 
 	if (ready) {
 		await page.waitForTimeout(300);
-		const dataUrl = await page.evaluate(() => {
+		const raw = await page.evaluate(() => {
 			const canvas = document.querySelector("[data-hero-stage] canvas");
-			return canvas ? canvas.toDataURL("image/png") : null;
+			if (!canvas) return null;
+			const outW = 1367;
+			const outH = 1200;
+			const out = document.createElement("canvas");
+			out.width = outW;
+			out.height = outH;
+			const ctx = out.getContext("2d");
+			if (!ctx) return null;
+			ctx.drawImage(
+				canvas,
+				0,
+				0,
+				canvas.width,
+				canvas.height,
+				0,
+				0,
+				outW,
+				outH
+			);
+			return out.toDataURL("image/png");
 		});
-		if (!dataUrl || dataUrl.length < 100) {
+		if (!raw || raw.length < 100) {
 			throw new Error("Canvas not found while capturing poster.");
 		}
-		const rawPng = Buffer.from(dataUrl.split(",")[1], "base64");
+		const rawPng = Buffer.from(raw.split(",")[1], "base64");
 		const meta = await sharp(rawPng).metadata();
 		console.log(`poster capture: ${meta.width}x${meta.height}`);
 		const webp = await sharp(rawPng)
-			.resize({ height: 1200, withoutEnlargement: false })
 			.webp({ quality: 86, alphaQuality: 100, effort: 6 })
 			.toBuffer();
 		const outMeta = await sharp(webp).metadata();
@@ -104,7 +126,10 @@ try {
 		console.log(`poster written: ${(webp.length / 1024).toFixed(1)} KB`);
 	}
 
-	// Allow GSAP entrance to settle before review screenshots.
+	// Allow the entrance wave to settle before review screenshots.
+	await page.addStyleTag({
+		content: "nextjs-portal{display:none!important}",
+	});
 	await page.waitForTimeout(2300);
 	await page.screenshot({
 		path: path.join(shotsDir, "hero-desktop.jpg"),
@@ -147,10 +172,25 @@ try {
 		timeout: 60000,
 	});
 	await mobilePage.waitForFunction(
-		() => document.getElementById("menu-btn")?.style.opacity === "1",
+		() => {
+			const el = document.getElementById("menu-btn");
+			if (!el) return false;
+			return parseFloat(getComputedStyle(el).opacity) > 0.99;
+		},
 		null,
 		{ timeout: 30000 }
 	);
+	try {
+		await mobilePage.waitForSelector(
+			'[data-hero-stage][data-scene-ready="true"]',
+			{ state: "attached", timeout: 20000 }
+		);
+	} catch {
+		console.log("[mobile] live scene not ready in time; poster frame stays");
+	}
+	await mobilePage.addStyleTag({
+		content: "nextjs-portal{display:none!important}",
+	});
 	await mobilePage.waitForTimeout(2000);
 	await mobilePage.screenshot({
 		path: path.join(shotsDir, "hero-mobile.jpg"),
@@ -181,6 +221,9 @@ try {
 	await introPage.goto(baseUrl, {
 		waitUntil: "domcontentloaded",
 		timeout: 60000,
+	});
+	await introPage.addStyleTag({
+		content: "nextjs-portal{display:none!important}",
 	});
 	await introPage.waitForTimeout(1400);
 	await introPage.screenshot({

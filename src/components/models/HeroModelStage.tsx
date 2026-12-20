@@ -8,15 +8,16 @@ import {
 	useEffect,
 	useRef,
 	useState,
+	type CSSProperties,
 	type ReactNode,
 } from "react";
 
-const HeadphoneModel3d = dynamic(() => import("./HeadphoneModel"), {
+const HeroSceneCanvas = dynamic(() => import("./HeroSceneCanvas"), {
 	ssr: false,
 	loading: () => null,
 });
 
-class SceneBoundary extends Component<
+class HeroSceneBoundary extends Component<
 	{ children: ReactNode; onFail: () => void },
 	{ failed: boolean }
 > {
@@ -39,6 +40,14 @@ class SceneBoundary extends Component<
 function supportsLiveScene() {
 	if (typeof window === "undefined") return false;
 	if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+	// The stills capture script renders its own capture-only scene; skip the hero
+	// scene there so only one WebGL context runs during capture.
+	if (
+		(window as Window & { __HALO_SPEC_CAPTURE__?: boolean })
+			.__HALO_SPEC_CAPTURE__
+	) {
+		return false;
+	}
 	const nav = navigator as Navigator & {
 		connection?: { saveData?: boolean };
 	};
@@ -54,16 +63,17 @@ function supportsLiveScene() {
 }
 
 /**
- * Original hero model stage (same 600×50vh / 300×50vh box as main), with a
- * pre-rendered poster frame shown immediately and the 3D chunk loaded after
- * first paint, then crossfaded in over the poster when the first frame is
- * ready. Reduced motion / save-data / WebGL failure keep the poster.
+ * Hero stage: the preloaded poster frame is always the first paint. The live
+ * scene mounts on idle, renders silently underneath in the exact poster pose,
+ * then the poster crossfades out and only afterwards does spin/float/orbit
+ * ease in. Slow networks simply keep the finished poster.
  */
 export function HeroModelStage() {
 	const [mountScene, setMountScene] = useState(false);
 	const [ready, setReady] = useState(false);
-	const [sceneFailed, setSceneFailed] = useState(false);
+	const [failed, setFailed] = useState(false);
 	const [active, setActive] = useState(true);
+	const [motion, setMotion] = useState(false);
 	const stageRef = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
@@ -80,9 +90,9 @@ export function HeroModelStage() {
 		const start = () => setMountScene(true);
 
 		if (typeof w.requestIdleCallback === "function") {
-			idleHandle = w.requestIdleCallback(start, { timeout: 1600 });
+			idleHandle = w.requestIdleCallback(start, { timeout: 1200 });
 		} else {
-			timeoutHandle = window.setTimeout(start, 650);
+			timeoutHandle = window.setTimeout(start, 450);
 		}
 
 		return () => {
@@ -97,7 +107,10 @@ export function HeroModelStage() {
 		const el = stageRef.current;
 		if (!el || typeof IntersectionObserver === "undefined") return;
 		const observer = new IntersectionObserver(
-			([entry]) => setActive(entry.isIntersecting),
+			(entries) => {
+				const entry = entries[0];
+				if (entry) setActive(entry.isIntersecting);
+			},
 			{ threshold: 0.05 }
 		);
 		observer.observe(el);
@@ -106,20 +119,47 @@ export function HeroModelStage() {
 
 	const handleReady = useCallback(() => setReady(true), []);
 	const handleFail = useCallback(() => {
-		setSceneFailed(true);
+		setFailed(true);
 		setReady(false);
 	}, []);
+
+	// Let the poster crossfade finish (700 ms) while the model stays frozen,
+	// then ease motion in.
+	useEffect(() => {
+		if (!ready) return;
+		const timer = window.setTimeout(() => setMotion(true), 780);
+		return () => window.clearTimeout(timer);
+	}, [ready]);
+
+	const showLive = ready && !failed;
 
 	return (
 		<div
 			ref={stageRef}
 			data-hero-stage=''
-			data-scene-ready={ready ? "true" : "false"}
-			className='hero-model-stage relative my-auto h-[min(58svh,520px)] w-[min(94vw,560px)] lg:h-[min(80svh,760px)] lg:w-[min(58vw,820px)] [@media(min-width:2000px)]:h-300'>
-			{/* Poster frame — preloaded, always rendered in SSR */}
+			data-scene-ready={showLive ? "true" : "false"}
+			style={{ "--enter-delay": "0.1s" } as CSSProperties}
+			className={`hero-model-stage enter-stage relative my-auto h-[min(58svh,520px)] w-[min(94vw,560px)] select-none lg:h-[min(80svh,760px)] lg:w-[min(58vw,820px)] [@media(min-width:2000px)]:h-300 ${
+				showLive ? "cursor-pointer" : ""
+			}`}>
+			{mountScene && !failed && (
+				<HeroSceneBoundary onFail={handleFail}>
+					<div
+						data-hero-canvas=''
+						aria-hidden='true'
+						className='hero-scene-layer pointer-events-none absolute inset-0'>
+						<HeroSceneCanvas
+							active={active}
+							motion={motion}
+							onReady={handleReady}
+						/>
+					</div>
+				</HeroSceneBoundary>
+			)}
+
 			<Image
 				src='/images/hero/halo-poster.webp'
-				alt='Halo over-ear headphones floating above the stage'
+				alt='Halo over-ear headphones floating in a studio halo of light'
 				width={1367}
 				height={1200}
 				preload
@@ -127,22 +167,9 @@ export function HeroModelStage() {
 				sizes='(max-width: 1023px) 94vw, 58vw'
 				draggable={false}
 				className={`pointer-events-none absolute left-1/2 top-0 h-full w-auto max-w-none -translate-x-1/2 select-none object-contain transition-opacity duration-700 ease-out ${
-					ready ? "opacity-0" : "opacity-100"
+					showLive ? "opacity-0" : "opacity-100"
 				}`}
 			/>
-
-			{/* Original live scene — loaded after first paint */}
-			{mountScene && !sceneFailed && (
-				<SceneBoundary onFail={handleFail}>
-					<div
-						data-hero-canvas=''
-						className={`absolute inset-0 transition-opacity duration-700 ease-out ${
-							ready ? "opacity-100" : "pointer-events-none opacity-0"
-						}`}>
-						<HeadphoneModel3d active={active} onReady={handleReady} />
-					</div>
-				</SceneBoundary>
-			)}
 		</div>
 	);
 }

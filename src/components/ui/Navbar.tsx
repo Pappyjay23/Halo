@@ -2,7 +2,7 @@
 
 import { useSoundState } from "@/components/shared/sound-provider";
 import { showToast } from "@/utils/toast";
-import { gsap, ScrollSmoother, useGSAP } from "@/lib/gsap";
+import { ScrollSmoother } from "@/lib/gsap";
 import { navLinks } from "@/lib/nav";
 import { scrollToSection } from "@/lib/scroll";
 import Image from "next/image";
@@ -24,74 +24,6 @@ const Navbar = () => {
 	const overlayRef = useRef<HTMLDivElement>(null);
 
 	const toggleMenu = () => setIsMenuOpen((prev) => !prev);
-
-	useGSAP(() => {
-		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-			gsap.set(
-				["#volume-btn", "#logo", "#nav-links a, #nav-links button, #menu-btn"],
-				{ opacity: 1, y: 0 }
-			);
-			return;
-		}
-		gsap
-			.timeline()
-			.fromTo(
-				"#volume-btn",
-				{
-					opacity: 0,
-					y: 100,
-				},
-				{
-					opacity: 1,
-					y: 0,
-					duration: 1,
-					ease: "power4.out",
-				}
-			)
-			.fromTo(
-				"#logo",
-				{
-					opacity: 0,
-					y: 100,
-				},
-				{
-					opacity: 1,
-					y: 0,
-					duration: 1.2,
-					ease: "power4.out",
-				},
-				"<"
-			)
-			.fromTo(
-				"#nav-links a, #nav-links button, #menu-btn",
-				{
-					opacity: 0,
-					y: 100,
-				},
-				{
-					opacity: 1,
-					y: 0,
-					duration: 1.5,
-					ease: "power4.out",
-					stagger: 0.075,
-				},
-				"<"
-			)
-			.fromTo(
-				".volume-btn",
-				{ scale: 0.9, filter: "drop-shadow(0 0 2px #00bfff)" },
-				{
-					scale: 1.2,
-					filter: "drop-shadow(0 0 12px #00ffc6) drop-shadow(0 0 20px #7a5cff)",
-					duration: 2,
-					delay: 1,
-					repeat: -1,
-					yoyo: true,
-					ease: "sine.inOut",
-					transformOrigin: "center",
-				}
-			);
-	});
 
 	// Focus management + scroll lock while the mobile menu is open.
 	// The real navbar stays above the curtain, so its controls remain usable.
@@ -182,7 +114,8 @@ const Navbar = () => {
 						onClick={toggleAmbient}
 						aria-pressed={isPlaying}
 						aria-label={isPlaying ? "Turn sound off" : "Turn sound on"}
-						className='relative bg-accent/5 p-2 rounded-full h-7 w-7 md:w-10 md:h-10 flex items-center justify-center hover:bg-accent/20 transition-all duration-500 ease-in-out cursor-pointer border border-accent opacity-0'>
+						style={{ "--enter-delay": "0.04s" } as CSSProperties}
+						className='enter-rise-down relative bg-accent/5 p-2 rounded-full h-7 w-7 md:w-10 md:h-10 flex items-center justify-center hover:bg-accent/20 transition-all duration-500 ease-in-out cursor-pointer border border-accent'>
 						<span className='volume-btn'>
 							{!isPlaying ? (
 								<IoVolumeMute className='text-accent' />
@@ -209,7 +142,8 @@ const Navbar = () => {
 						duration={500}
 						offset={-50}
 						spy={true}
-						className='flex items-center absolute left-1/2 -translate-x-1/2 cursor-pointer'>
+						style={{ "--enter-delay": "0s" } as CSSProperties}
+						className='enter-fade flex items-center absolute left-1/2 -translate-x-1/2 cursor-pointer'>
 						<div className='rounded-full relative overflow-hidden flex items-center justify-center backdrop-blur-md w-7.5 h-7.5 md:w-12.5 md:h-12.5'>
 							<Image src='/logo.png' alt='Logo' fill className='object-cover' />
 						</div>
@@ -229,7 +163,12 @@ const Navbar = () => {
 									duration={500}
 									offset={-50}
 									spy={true}
-									className='opacity-0 cursor-pointer hover:text-accent transition-all duration-500 ease-in-out'>
+									style={
+										{
+											"--enter-delay": `${0.08 + index * 0.04}s`,
+										} as CSSProperties
+									}
+									className='enter-rise-down cursor-pointer hover:text-accent transition-all duration-500 ease-in-out'>
 									{link.name}
 								</Link>
 							))}
@@ -239,7 +178,8 @@ const Navbar = () => {
 										"🚧 Halo isn’t available for purchase yet. Stay tuned for updates!"
 									);
 								}}
-								className='opacity-0 cursor-pointer hover:text-accent transition-all duration-500 ease-in-out'>
+								style={{ "--enter-delay": "0.26s" } as CSSProperties}
+								className='enter-rise-down cursor-pointer hover:text-accent transition-all duration-500 ease-in-out'>
 								<MdOutlineShoppingCart className='text-[1.2rem]' />
 							</button>
 						</div>
@@ -252,11 +192,14 @@ const Navbar = () => {
 							aria-label={isMenuOpen ? "Close menu" : "Open menu"}
 							aria-expanded={isMenuOpen}
 							aria-controls='site-menu'
-							className='relative z-60 w-6 h-6 flex items-center justify-center cursor-pointer lg:hidden'
-							style={{
-								filter:
-									"drop-shadow(0 0 12px #00ffc6) drop-shadow(0 0 20px #7a5cff)",
-							}}>
+							className='enter-rise-down relative z-60 w-6 h-6 flex items-center justify-center cursor-pointer lg:hidden'
+							style={
+								{
+									filter:
+										"drop-shadow(0 0 12px #00ffc6) drop-shadow(0 0 20px #7a5cff)",
+									"--enter-delay": "0.1s",
+								} as CSSProperties
+							}>
 							<div className='relative w-6 flex flex-col items-center justify-center'>
 								<span
 									className={`absolute h-px w-full bg-accent rounded transition-transform duration-500 ${
