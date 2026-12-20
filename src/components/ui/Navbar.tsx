@@ -4,7 +4,7 @@ import { useSoundState } from "@/components/shared/sound-provider";
 import { showToast } from "@/utils/toast";
 import { ScrollSmoother } from "@/lib/gsap";
 import { navLinks } from "@/lib/nav";
-import { scrollToSection } from "@/lib/scroll";
+import { clearLocationHash, scrollToSection } from "@/lib/scroll";
 import Image from "next/image";
 import {
 	useCallback,
@@ -159,6 +159,7 @@ const Navbar = () => {
 								<Link
 									key={index}
 									to={link.path}
+									onClick={clearLocationHash}
 									smooth={true}
 									duration={500}
 									offset={-50}

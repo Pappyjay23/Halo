@@ -117,25 +117,23 @@ async function prepareSpecsPage(page) {
 	await page.waitForTimeout(500);
 }
 
-async function waitForActiveStill(page, altPart) {
+async function waitForChapter(page, specId) {
 	await page
 		.waitForFunction(
-			(part) => {
-				const imgs = Array.from(
-					document.querySelectorAll("[data-spec-stills] img")
-				);
-				return imgs.some(
-					(img) =>
-						img.getAttribute("alt")?.includes(part) &&
-						img.complete &&
-						img.naturalWidth > 0 &&
-						parseFloat(getComputedStyle(img).opacity) > 0.99
+			(id) => {
+				const trigger = document.getElementById(`spec-trigger-${id}`);
+				const plate = document.querySelector("[data-spec-plate]");
+				const img = plate?.querySelector("img");
+				return (
+					trigger?.getAttribute("aria-expanded") === "true" &&
+					Boolean(plate?.style.transform) &&
+					Boolean(img?.complete && img.naturalWidth > 0)
 				);
 			},
-			altPart,
+			specId,
 			{ timeout: 20000 }
 		)
-		.catch(() => console.log(`warning: still "${altPart}" not confirmed`));
+		.catch(() => console.log(`warning: chapter "${specId}" not confirmed`));
 }
 
 try {
@@ -246,7 +244,8 @@ try {
 			} catch {}
 		});
 		await prepareSpecsPage(page);
-		await waitForActiveStill(page, "three-quarter");
+		await waitForChapter(page, "general-features");
+		await page.waitForTimeout(700);
 		await page.screenshot({
 			path: path.join(shotsDir, "specs-desktop.jpg"),
 			type: "jpeg",
@@ -255,8 +254,8 @@ try {
 		await page.evaluate(() =>
 			document.getElementById("spec-trigger-battery")?.click()
 		);
-		await waitForActiveStill(page, "right ear cup");
-		await page.waitForTimeout(450);
+		await waitForChapter(page, "battery");
+		await page.waitForTimeout(1150);
 		await page.screenshot({
 			path: path.join(shotsDir, "specs-desktop-open.jpg"),
 			type: "jpeg",
@@ -281,17 +280,23 @@ try {
 			} catch {}
 		});
 		await prepareSpecsPage(page);
-		await page.evaluate(() =>
-			document.getElementById("spec-trigger-battery")?.click()
-		);
-		await waitForActiveStill(page, "right ear cup");
-		await page.waitForTimeout(450);
+		await page.waitForTimeout(700);
 		await page.screenshot({
 			path: path.join(shotsDir, "specs-mobile.jpg"),
 			type: "jpeg",
 			quality: 86,
 		});
-		console.log("wrote docs/screenshots/specs-mobile.jpg");
+		await page.evaluate(() =>
+			document.getElementById("spec-trigger-battery")?.click()
+		);
+		await waitForChapter(page, "battery");
+		await page.waitForTimeout(1700);
+		await page.screenshot({
+			path: path.join(shotsDir, "specs-mobile-open.jpg"),
+			type: "jpeg",
+			quality: 86,
+		});
+		console.log("wrote docs/screenshots/specs-mobile*.jpg");
 		await context.close();
 	}
 } finally {

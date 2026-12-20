@@ -3,17 +3,40 @@ export type SpecCamera = {
 	target: [number, number, number];
 };
 
+export type SpecHotspot = {
+	/** Normalized position on the exploded plate */
+	x: number;
+	y: number;
+};
+
+export type SpecFocus = {
+	/** Normalized point on the plate to bring toward the centre */
+	x: number;
+	y: number;
+	scale: number;
+};
+
 export type SpecItem = {
 	id: string;
 	index: string;
 	title: string;
 	features: string[];
 	caption: string;
-	/** Pre-rendered still from the same 3D scene (fallback + poster) */
+	/** Pre-rendered close-up from the same 3D scene (detail inset in the stage footer) */
 	view: string;
-	imageAlt: string;
-	/** Camera pose used by the live 3D viewer */
+	/** Camera pose used by the capture harness */
 	camera: SpecCamera;
+	/** Numbered pins on the exploded plate for this chapter */
+	hotspots: SpecHotspot[];
+	/** Exploded-plate framing for this chapter */
+	focus: SpecFocus;
+};
+
+export const explodedView = {
+	src: "/images/specs/exploded-halo.webp",
+	width: 1800,
+	height: 1800,
+	alt: "Exploded studio view of the Halo headphones: woven knit headband and frame, ear cushions, driver units, circuit boards, battery module and circular control dial separated in layers",
 };
 
 export const specs: SpecItem[] = [
@@ -29,9 +52,9 @@ export const specs: SpecItem[] = [
 		],
 		caption: "Halo, in Cryo.",
 		view: "/images/specs/views/general-features.webp",
-		imageAlt:
-			"Halo headphones in the Cryo finish shown in a three-quarter studio view",
 		camera: { position: [0, 0.15, 8.6], target: [0, -0.12, 0] },
+		hotspots: [],
+		focus: { x: 0.5, y: 0.5, scale: 1.03 },
 	},
 	{
 		id: "battery",
@@ -45,8 +68,12 @@ export const specs: SpecItem[] = [
 		],
 		caption: "USB-C and controls on the right cup.",
 		view: "/images/specs/views/battery.webp",
-		imageAlt: "Close-up of the right ear cup and its controls",
 		camera: { position: [2.6, 0.1, 4.6], target: [0.95, -0.78, 0.15] },
+		hotspots: [
+			{ x: 0.762, y: 0.632 },
+			{ x: 0.691, y: 0.757 },
+		],
+		focus: { x: 0.72, y: 0.66, scale: 1.52 },
 	},
 	{
 		id: "bluetooth",
@@ -60,8 +87,12 @@ export const specs: SpecItem[] = [
 		],
 		caption: "Woven knit and machined aluminium.",
 		view: "/images/specs/views/bluetooth.webp",
-		imageAlt: "Close-up of Halo's woven headband and aluminium frame",
 		camera: { position: [1.0, 1.35, 4.8], target: [0.05, 1.05, 0] },
+		hotspots: [
+			{ x: 0.5, y: 0.21 },
+			{ x: 0.753, y: 0.428 },
+		],
+		focus: { x: 0.5, y: 0.33, scale: 1.3 },
 	},
 	{
 		id: "noise-cancelling",
@@ -75,8 +106,12 @@ export const specs: SpecItem[] = [
 		],
 		caption: "Acoustic mesh over memory foam.",
 		view: "/images/specs/views/noise-cancelling.webp",
-		imageAlt: "Close-up of the ear cushion and acoustic mesh",
 		camera: { position: [-2.0, -0.7, 4.6], target: [-0.85, -0.9, 0.25] },
+		hotspots: [
+			{ x: 0.152, y: 0.66 },
+			{ x: 0.38, y: 0.595 },
+		],
+		focus: { x: 0.32, y: 0.61, scale: 1.5 },
 	},
 	{
 		id: "amplifier",
@@ -90,8 +125,12 @@ export const specs: SpecItem[] = [
 		],
 		caption: "Tuned to keep the signal clean.",
 		view: "/images/specs/views/amplifier.webp",
-		imageAlt: "Close-up of the Halo ear cup and driver housing",
 		camera: { position: [2.0, 0.15, -4.7], target: [0.65, -0.55, 0.05] },
+		hotspots: [
+			{ x: 0.213, y: 0.645 },
+			{ x: 0.282, y: 0.646 },
+		],
+		focus: { x: 0.27, y: 0.64, scale: 1.7 },
 	},
 	{
 		id: "processor",
@@ -105,8 +144,12 @@ export const specs: SpecItem[] = [
 		],
 		caption: "Real-time processing, without the lag.",
 		view: "/images/specs/views/processor.webp",
-		imageAlt: "Close-up of the left ear cup shell and hinge",
 		camera: { position: [-3.0, 0.2, 3.8], target: [-0.9, -0.8, 0.1] },
+		hotspots: [
+			{ x: 0.333, y: 0.755 },
+			{ x: 0.635, y: 0.75 },
+		],
+		focus: { x: 0.45, y: 0.71, scale: 1.62 },
 	},
 	{
 		id: "whats-in-box",
@@ -121,7 +164,8 @@ export const specs: SpecItem[] = [
 		],
 		caption: "Everything in the box.",
 		view: "/images/specs/views/whats-in-box.webp",
-		imageAlt: "Full view of the Halo headphones",
 		camera: { position: [0, 1.1, 10.2], target: [0, -0.2, 0] },
+		hotspots: [],
+		focus: { x: 0.5, y: 0.52, scale: 1.04 },
 	},
 ];

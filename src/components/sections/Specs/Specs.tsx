@@ -10,8 +10,21 @@ import {
 	useSyncExternalStore,
 	type CSSProperties,
 } from "react";
-import { gsap, ScrollTrigger } from "@/lib/gsap";
-import { specs } from "@/lib/specs";
+import { gsap, ScrollSmoother, ScrollTrigger } from "@/lib/gsap";
+import { explodedView, specs, type SpecFocus } from "@/lib/specs";
+
+/** Pan/zoom the exploded plate toward a chapter's part, clamped so the image
+ * always covers the square card (no blank edges). */
+function plateTransform(focus: SpecFocus) {
+	const scale = Math.max(1, focus.scale);
+	const limit = (scale - 1) / 2;
+	const tx = Math.min(limit, Math.max(-limit, (0.5 - focus.x) * scale));
+	const ty = Math.min(limit, Math.max(-limit, (0.5 - focus.y) * scale));
+	return {
+		scale,
+		transform: `translate3d(${(tx * 100).toFixed(3)}%, ${(ty * 100).toFixed(3)}%, 0) scale(${scale.toFixed(4)})`,
+	};
+}
 
 const SpecCaptureScene = dynamic(
 	() => import("@/components/models/SpecCaptureScene"),
@@ -30,9 +43,11 @@ const captureEnabled = () =>
 	);
 
 const Specs = () => {
-	const [openId, setOpenId] = useState(specs[0].id);
+	const [activeId, setActiveId] = useState(specs[0].id);
+	const [openId, setOpenId] = useState<string | null>(specs[0].id);
 	const sectionRef = useRef<HTMLElement>(null);
-	const openItem = specs.find((item) => item.id === openId) ?? specs[0];
+	const openItem = specs.find((item) => item.id === activeId) ?? specs[0];
+	const plateView = plateTransform(openItem.focus);
 	const captureMode = useSyncExternalStore(
 		captureSubscribe,
 		captureEnabled,
@@ -40,8 +55,12 @@ const Specs = () => {
 	);
 
 	const openPanel = (id: string) => {
-		if (id === openId) return;
+		if (id === openId) {
+			setOpenId(null);
+			return;
+		}
 		setOpenId(id);
+		setActiveId(id);
 	};
 
 	// Chapter wave: plays staggered when Specifications enters, reverses as it
@@ -139,7 +158,7 @@ const Specs = () => {
 		const trigger = ScrollTrigger.create({
 			trigger: section,
 			start: "top 68%",
-			end: "bottom 55%",
+			end: "bottom top",
 			animation: timeline,
 			toggleActions: "play reverse play reverse",
 			invalidateOnRefresh: true,
@@ -173,21 +192,44 @@ const Specs = () => {
 		};
 	}, []);
 
-	// Expanding a different accordion item changes the section height; keep the
-	// exit trigger aligned once the row transition settles.
-	const didMount = useRef(false);
+	// Expanding/collapsing an accordion item changes the section height; keep
+	// the exit trigger aligned once the row transition settles.
+	const lastOpenId = useRef<string | null>(openId);
 	useEffect(() => {
-		if (!didMount.current) {
-			didMount.current = true;
-			return;
-		}
-		const timer = window.setTimeout(() => ScrollTrigger.refresh(), 560);
+		if (lastOpenId.current === openId) return;
+		lastOpenId.current = openId;
+		const reduced = window.matchMedia(
+			"(prefers-reduced-motion: reduce)"
+		).matches;
+		const delay = reduced ? 30 : 560;
+		const timer = window.setTimeout(() => {
+			ScrollTrigger.refresh();
+			if (!openId) return;
+			// On phones the collapsed chapter above can push the tapped row up
+			// behind the navbar; bring it back into view once the height settles.
+			if (!window.matchMedia("(max-width: 1023px)").matches) return;
+			const trigger = document.getElementById(`spec-trigger-${openId}`);
+			if (!trigger) return;
+			const rect = trigger.getBoundingClientRect();
+			const topLimit = 84;
+			if (rect.top < topLimit || rect.top > window.innerHeight * 0.55) {
+				const smoother = ScrollSmoother.get();
+				if (smoother && !reduced) {
+					smoother.scrollTo(trigger, true, `top ${topLimit}px`);
+				} else {
+					trigger.scrollIntoView({
+						behavior: reduced ? "auto" : "smooth",
+						block: "start",
+					});
+				}
+			}
+		}, delay);
 		return () => window.clearTimeout(timer);
 	}, [openId]);
 
 	return (
 		<>
-			{captureMode && <SpecCaptureScene specId={openId} />}
+			{captureMode && <SpecCaptureScene specId={openId ?? activeId} />}
 			<Element name='specs' id='specs'>
 				<section
 					ref={sectionRef}
@@ -229,70 +271,103 @@ const Specs = () => {
 								</p>
 							</div>
 
-							{/* Instrument stage: pre-rendered studio views driven by the accordion */}
+							{/* Exploded stage: one plate, chapter focus + numbered hotspots */}
 							<div className='lg:sticky lg:top-28 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start'>
 								<div
 									data-spec-stage
 									className='relative mx-auto w-full max-w-105 lg:max-w-135'>
-									<div className='relative overflow-hidden rounded-4xl border border-white/10 bg-[#060725]/60 shadow-[0_30px_80px_rgba(2,2,16,0.55)]'>
-										<div className='relative aspect-square w-full overflow-hidden'>
-											{/* Stage backdrop: halo glow, grid, blueprint rings + corner marks */}
+									<div className='relative overflow-hidden rounded-4xl border border-white/10 bg-[#04051d] shadow-[0_30px_80px_rgba(2,2,16,0.55)]'>
+										<div
+											data-spec-frame
+											className='relative aspect-square w-full overflow-hidden'>
+											{/* The exploded plate pans/zooms to the active chapter */}
 											<div
-												aria-hidden='true'
-												className='pointer-events-none absolute inset-0'>
-												<div className='absolute inset-0 flex items-center justify-center'>
-													<div className='h-[62%] w-[62%] rounded-full bg-[radial-gradient(circle,rgba(58,103,255,0.34)_0%,rgba(122,92,255,0.16)_45%,transparent_70%)] blur-3xl' />
-												</div>
-												<div className='absolute inset-0 opacity-45 bg-[linear-gradient(to_right,rgb(160_190_255/0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgb(160_190_255/0.08)_1px,transparent_1px)] bg-size-[48px_48px] mask-[radial-gradient(ellipse_70%_70%_at_50%_50%,black_20%,transparent_78%)]' />
-												<div className='absolute left-1/2 top-1/2 aspect-square w-[82%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgb(160_190_255/0.12)]' />
-												<div className='absolute left-1/2 top-1/2 aspect-square w-[62%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[rgb(160_190_255/0.12)]' />
-												<span className='absolute left-4 top-4 h-4 w-4 border-l border-t border-white/25' />
-												<span className='absolute right-4 top-4 h-4 w-4 border-r border-t border-white/25' />
-												<span className='absolute bottom-4 left-4 h-4 w-4 border-b border-l border-white/25' />
-												<span className='absolute bottom-4 right-4 h-4 w-4 border-b border-r border-white/25' />
+												data-spec-plate
+												className='spec-plate-zoom'
+												style={
+													{
+														transform: plateView.transform,
+														"--marker-scale": (1 / plateView.scale).toFixed(4),
+													} as CSSProperties
+												}>
+												<Image
+													src={explodedView.src}
+													alt={explodedView.alt}
+													fill
+													sizes='(max-width: 1023px) 420px, 540px'
+													unoptimized
+													draggable={false}
+													className='spec-plate-img'
+												/>
+												{openItem.hotspots.map((spot, index) => (
+													<span
+														key={`${openItem.id}-${index}`}
+														data-spec-marker={openItem.id}
+														aria-hidden='true'
+														className='spec-marker'
+														style={
+															{
+																left: `${(spot.x * 100).toFixed(2)}%`,
+																top: `${(spot.y * 100).toFixed(2)}%`,
+															} as CSSProperties
+														}>
+														<i />
+														<b>{openItem.index}</b>
+													</span>
+												))}
 											</div>
 
-											{/* Pre-rendered views from the same lighting/camera rig as the hero */}
+											{/* Edge tint, HUD grid and corner marks stay put while the plate moves */}
 											<div
-												data-spec-stills=''
-												className='spec-drift pointer-events-none absolute inset-0'>
-												{specs.map((item) => {
-													const active = item.id === openItem.id;
-													const first = item.id === specs[0].id;
-													return (
-														<Image
-															key={item.id}
-															src={item.view}
-															alt={active ? item.imageAlt : ""}
-															aria-hidden={!active}
-															fill
-															sizes='(max-width: 1023px) 420px, 540px'
-															loading={first ? "eager" : "lazy"}
-															fetchPriority={first ? "high" : "auto"}
-															className={`object-contain transition-[opacity,transform,filter] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-																active
-																	? "scale-100 opacity-100 blur-none"
-																	: "scale-[0.96] opacity-0 blur-[3px]"
-															}`}
-														/>
-													);
-												})}
-											</div>
+												aria-hidden='true'
+												className='spec-plate-vignette'
+											/>
+											<div
+												aria-hidden='true'
+												className='pointer-events-none absolute inset-0 opacity-30 bg-[linear-gradient(to_right,rgb(160_190_255/0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgb(160_190_255/0.08)_1px,transparent_1px)] bg-size-[48px_48px] mask-[radial-gradient(ellipse_75%_75%_at_50%_50%,black_10%,transparent_76%)]'
+											/>
+											<span className='pointer-events-none absolute left-4 top-4 h-4 w-4 border-l border-t border-white/25' />
+											<span className='pointer-events-none absolute right-4 top-4 h-4 w-4 border-r border-t border-white/25' />
+											<span className='pointer-events-none absolute bottom-4 left-4 h-4 w-4 border-b border-l border-white/25' />
+											<span className='pointer-events-none absolute bottom-4 right-4 h-4 w-4 border-b border-r border-white/25' />
 										</div>
 
 										<div className='relative flex items-center justify-between gap-4 border-t border-white/10 px-5 py-4'>
-											<p
-												aria-live='polite'
-												className='font-dm-sans text-sm text-white/65'>
-												<span
-													key={openItem.id}
-													className='spec-caption inline-block'>
-													{openItem.caption}
-												</span>
-											</p>
+											<div className='flex min-w-0 items-center gap-4'>
+												<div className='relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-[#03051a]'>
+													{specs.map((item) => {
+														const active = item.id === openItem.id;
+														return (
+															<Image
+																key={item.id}
+																src={item.view}
+																alt=''
+																aria-hidden='true'
+																fill
+																sizes='44px'
+																unoptimized
+																className={`object-contain p-1 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+																	active
+																		? "scale-100 opacity-100"
+																		: "scale-90 opacity-0"
+																}`}
+															/>
+														);
+													})}
+												</div>
+												<p
+													aria-live='polite'
+													className='font-dm-sans text-sm text-white/65'>
+													<span
+														key={openItem.id}
+														className='spec-caption inline-block'>
+														{openItem.caption}
+													</span>
+												</p>
+											</div>
 											<span
 												key={`index-${openItem.id}`}
-												className='spec-caption font-dm-sans text-[11px] uppercase tracking-[0.2em] text-white/35'>
+												className='spec-caption shrink-0 font-dm-sans text-[11px] uppercase tracking-[0.2em] text-white/35'>
 												{openItem.index} / 0{specs.length}
 											</span>
 										</div>
@@ -318,7 +393,7 @@ const Specs = () => {
 													aria-expanded={isOpen}
 													aria-controls={`spec-panel-${item.id}`}
 													onClick={() => openPanel(item.id)}
-													className='group flex w-full cursor-pointer items-center gap-4 py-4 text-left md:py-5'>
+													className='group flex w-full scroll-mt-24 cursor-pointer items-center gap-4 py-4 text-left md:py-5'>
 													<span
 														className={`w-7 shrink-0 font-dm-sans text-xs tracking-[0.16em] transition-colors duration-300 ${
 															isOpen
@@ -364,30 +439,32 @@ const Specs = () => {
 														: "grid-rows-[0fr] opacity-0"
 												}`}>
 												<div className='overflow-hidden'>
-													<ul className='grid gap-x-6 gap-y-2 pb-5 pl-11 pr-2 sm:grid-cols-2'>
-														{item.features.map((feature, featureIndex) => (
-															<li
-																key={feature}
-																style={
-																	{
-																		transitionDelay: isOpen
-																			? `${120 + featureIndex * 45}ms`
-																			: "0ms",
-																	} as CSSProperties
-																}
-																className={`flex items-start gap-2.5 font-manrope text-sm leading-relaxed text-white/70 transition-[opacity,transform] duration-500 ease-out ${
-																	isOpen
-																		? "translate-y-0 opacity-100"
-																		: "translate-y-1 opacity-0"
-																}`}>
-																<span
-																	aria-hidden='true'
-																	className='mt-2 h-1 w-1 shrink-0 rounded-full bg-[#7fd4ff]'
-																/>
-																{feature}
-															</li>
-														))}
-													</ul>
+													<div className='pb-5 pl-11 pr-2'>
+														<ul className='grid gap-x-6 gap-y-2 sm:grid-cols-2'>
+															{item.features.map((feature, featureIndex) => (
+																<li
+																	key={feature}
+																	style={
+																		{
+																			transitionDelay: isOpen
+																				? `${120 + featureIndex * 45}ms`
+																				: "0ms",
+																		} as CSSProperties
+																	}
+																	className={`flex items-start gap-2.5 font-manrope text-sm leading-relaxed text-white/70 transition-[opacity,transform] duration-500 ease-out ${
+																		isOpen
+																			? "translate-y-0 opacity-100"
+																			: "translate-y-1 opacity-0"
+																	}`}>
+																	<span
+																		aria-hidden='true'
+																		className='mt-2 h-1 w-1 shrink-0 rounded-full bg-[#7fd4ff]'
+																	/>
+																	{feature}
+																</li>
+															))}
+														</ul>
+													</div>
 												</div>
 											</div>
 										</div>

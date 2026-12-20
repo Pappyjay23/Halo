@@ -30,6 +30,16 @@ export function scrollToElement(
 	}
 }
 
+/** Clear a stale section hash left by a direct deep link. */
+export function clearLocationHash() {
+	if (typeof window === "undefined" || !window.location.hash) return;
+	window.history.replaceState(
+		null,
+		"",
+		`${window.location.pathname}${window.location.search}`
+	);
+}
+
 export function scrollToSection(
 	id: string,
 	options: { focus?: boolean } = {}
@@ -37,6 +47,7 @@ export function scrollToSection(
 	const target = document.getElementById(id);
 	if (!target) return false;
 	scrollToElement(target, options);
-	window.history.replaceState(null, "", `#${id}`);
+	// Section navigation stays hash-free.
+	clearLocationHash();
 	return true;
 }

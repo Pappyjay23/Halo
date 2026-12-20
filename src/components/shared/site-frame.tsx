@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { ScrollSmoother, useGSAP } from "@/lib/gsap";
+import { ScrollSmoother, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import Navbar from "@/components/ui/Navbar";
 import { scrollToSection } from "@/lib/scroll";
 import { SoundProvider } from "./sound-provider";
@@ -42,6 +42,23 @@ export function SiteFrame({ children }: { children: ReactNode }) {
 		return () => document.removeEventListener("click", onClick);
 	}, []);
 
+	// Keep pins measured after fonts settle and when returning from bfcache.
+	useEffect(() => {
+		let cancelled = false;
+		const refresh = () => {
+			if (!cancelled) ScrollTrigger.refresh();
+		};
+		document.fonts?.ready.then(refresh).catch(() => {});
+		const onPageShow = (event: PageTransitionEvent) => {
+			if (event.persisted) refresh();
+		};
+		window.addEventListener("pageshow", onPageShow);
+		return () => {
+			cancelled = true;
+			window.removeEventListener("pageshow", onPageShow);
+		};
+	}, []);
+
 	useGSAP(() => {
 		const wrapper = wrapperRef.current;
 		const content = contentRef.current;
@@ -53,8 +70,33 @@ export function SiteFrame({ children }: { children: ReactNode }) {
 				content,
 				smooth: 1.15,
 				effects: true,
+				// Mobile browser chrome resizing shouldn't re-measure pins mid-scroll.
+				ignoreMobileResize: true,
 			});
-			return () => smoother.kill();
+			// Honour deep links (#specs, #highlights, …) once streamed content,
+			// smooth scrolling and ScrollTrigger pin spacing are laid out.
+			let frame = 0;
+			let attempts = 0;
+			const hash = window.location.hash;
+			if (hash.length > 1) {
+				const id = decodeURIComponent(hash.slice(1));
+				const jump = () => {
+					const target = document.getElementById(id);
+					const ready =
+						target && document.documentElement.scrollHeight > window.innerHeight * 2;
+					if (!ready) {
+						if (attempts++ < 900) frame = requestAnimationFrame(jump);
+						return;
+					}
+					ScrollSmoother.refresh();
+					smoother.scrollTo(target, false, "top top");
+				};
+				frame = requestAnimationFrame(jump);
+			}
+			return () => {
+				cancelAnimationFrame(frame);
+				smoother.kill();
+			};
 		} catch (error) {
 			console.warn("Smooth scrolling disabled:", error);
 		}
