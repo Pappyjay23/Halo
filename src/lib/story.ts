@@ -5,6 +5,8 @@ export type StoryBeat = {
 	frame: string;
 	/** Lighter 1280px frame used by phones and the reduced-motion storyboard */
 	mobileFrame: string;
+	/** Tiny pre-blurred backdrop used behind the mobile stage */
+	mobileBackdrop: string;
 	imageAlt: string;
 	focus?: string;
 	accent: string;
@@ -20,6 +22,7 @@ export const storyBeats: StoryBeat[] = [
 		lines: ["The 9:12 is always like this."],
 		frame: "/images/story/01-noise.webp",
 		mobileFrame: "/images/story/m/01-noise.webp",
+		mobileBackdrop: "/images/story/m/01-noise-blur.webp",
 		imageAlt:
 			"Film still of a crowded commuter train carriage in cold grey-green morning light, the commuter standing by the doors with pale blue Halo headphones around their neck",
 		focus: "60% center",
@@ -32,6 +35,7 @@ export const storyBeats: StoryBeat[] = [
 		lines: ["You reach for the one thing that turns it down."],
 		frame: "/images/story/02-reach.webp",
 		mobileFrame: "/images/story/m/02-reach.webp",
+		mobileBackdrop: "/images/story/m/02-reach-blur.webp",
 		imageAlt:
 			"Film still of the commuter lifting a pale blue Halo earcup toward their ear in the crowded carriage",
 		focus: "64% center",
@@ -44,6 +48,7 @@ export const storyBeats: StoryBeat[] = [
 		lines: ["And then… nothing. Just the song you pressed play on."],
 		frame: "/images/story/03-seal.webp",
 		mobileFrame: "/images/story/m/03-seal.webp",
+		mobileBackdrop: "/images/story/m/03-seal-blur.webp",
 		imageAlt:
 			"Close-up film still of the Halo earcup sealing over the commuter's ear, hand resting on the shell, the carriage falling into shadow",
 		focus: "64% center",
@@ -56,6 +61,7 @@ export const storyBeats: StoryBeat[] = [
 		lines: ["The train is still loud. You just stopped hearing it."],
 		frame: "/images/story/04-ride.webp",
 		mobileFrame: "/images/story/m/04-ride.webp",
+		mobileBackdrop: "/images/story/m/04-ride-blur.webp",
 		imageAlt:
 			"Film still of the commuter seated by a rain-streaked train window wearing pale blue Halo headphones, calm in indigo and cyan city light",
 		focus: "58% center",
@@ -68,6 +74,7 @@ export const storyBeats: StoryBeat[] = [
 		lines: ["Shut out the noise.", "Be in your world."],
 		frame: "/images/story/05-arrive.webp",
 		mobileFrame: "/images/story/m/05-arrive.webp",
+		mobileBackdrop: "/images/story/m/05-arrive-blur.webp",
 		imageAlt:
 			"Film still of the commuter stepping out of the train onto a misty morning station platform, Halo headphones around their neck",
 		focus: "55% center",

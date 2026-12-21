@@ -57,7 +57,9 @@ body {
 	color: var(--foreground);
 	font-family: var(--font-manrope);
 	scroll-behavior: smooth;
+	/* `clip` keeps sticky positioning working inside the page wrapper. */
 	overflow-x: hidden;
+	overflow-x: clip;
 }
 
 html,

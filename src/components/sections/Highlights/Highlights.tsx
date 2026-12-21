@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { Element } from "react-scroll";
 import { useEffect, useRef, type CSSProperties } from "react";
-import { gsap } from "@/lib/gsap";
+import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { noiseFragments, storyBeats, type StoryBeat } from "@/lib/story";
 import { StoryEffects } from "./StoryEffects";
 
@@ -303,153 +303,182 @@ const Highlights = () => {
 
 	// Phones + small tablets: pin a portrait film stage and scrub the same five
 	// beats vertically, crossfading backdrop, frame, copy and overlays in place.
+	// Touch devices use a CSS sticky track so native scrolling stays on the
+	// compositor; pointer-fine viewports keep ScrollTrigger's pin.
 	useEffect(() => {
 		const section = sectionRef.current;
 		if (!section) return;
-		const mm = gsap.matchMedia();
+		const stage = section.querySelector<HTMLElement>("[data-story-mpin-stage]");
+		const track = section.querySelector<HTMLElement>("[data-story-mpin-track]");
+		if (!stage || !track) return;
 
-		mm.add(
-			"(max-width: 1023px) and (prefers-reduced-motion: no-preference)",
-			() => {
-				const stage = section.querySelector<HTMLElement>(
-					"[data-story-mpin-stage]"
-				);
-				if (!stage) return;
-				const frames = Array.from(
-					section.querySelectorAll<HTMLElement>("[data-story-mpin-frame]")
-				);
-				const backgrounds = Array.from(
-					section.querySelectorAll<HTMLElement>("[data-story-mpin-bg]")
-				);
-				const copies = Array.from(
-					section.querySelectorAll<HTMLElement>("[data-story-mpin-copy]")
-				);
-				const progressBar = section.querySelector<HTMLElement>(
-					"[data-story-mpin-progress]"
-				);
-				const progressTrack = section.querySelector<HTMLElement>(
-					"[data-story-mpin-progress-track]"
-				);
-
-				frames.forEach((frame, index) => {
-					gsap.set(frame, {
-						opacity: index === 0 ? 1 : 0,
-						scale: 1.03,
-					});
-				});
-				backgrounds.forEach((background, index) => {
-					gsap.set(background, { opacity: index === 0 ? 1 : 0 });
-				});
-				copies.forEach((copy, index) => {
-					gsap.set(copy, {
-						autoAlpha: index === 0 ? 1 : 0,
-						y: index === 0 ? 0 : 22,
-					});
-				});
-				if (progressBar) {
-					gsap.set(progressBar, { scaleX: 0, transformOrigin: "left center" });
-				}
-				if (progressTrack) gsap.set(progressTrack, { opacity: 1 });
-
-				const timeline = gsap.timeline({
-					defaults: { ease: "none" },
-					scrollTrigger: {
-						trigger: stage,
-						start: "top top",
-						end: () => `+=${Math.round(stage.offsetHeight * 3.4)}`,
-						scrub: true,
-						pin: stage,
-						pinSpacing: true,
-						invalidateOnRefresh: true,
-					},
-				});
-
-				// Five beats, one scroll-unit each (timeline total = 5).
-				frames.forEach((frame, index) => {
-					if (index > 0) {
-						timeline.to(
-							frame,
-							{ opacity: 1, duration: 0.3, ease: "power1.inOut" },
-							index - 0.16
-						);
-						if (backgrounds[index]) {
-							timeline.to(
-								backgrounds[index],
-								{ opacity: 1, duration: 0.34, ease: "power1.inOut" },
-								index - 0.16
-							);
-						}
-						if (frames[index - 1]) {
-							timeline.to(
-								frames[index - 1],
-								{ opacity: 0, duration: 0.01, ease: "none" },
-								index + 0.14
-							);
-						}
-						if (backgrounds[index - 1]) {
-							timeline.to(
-								backgrounds[index - 1],
-								{ opacity: 0, duration: 0.01, ease: "none" },
-								index + 0.18
-							);
-						}
-					}
-					timeline.fromTo(
-						frame,
-						{ scale: 1.03 },
-						{
-							scale: 1.07,
-							duration: 1.16,
-							ease: "none",
-							immediateRender: false,
-						},
-						Math.max(0, index - 0.16)
-					);
-				});
-
-				copies.forEach((copy, index) => {
-					if (index === 0) return;
-					const boundary = index;
-					if (copies[index - 1]) {
-						timeline.to(
-							copies[index - 1],
-							{ autoAlpha: 0, y: -18, duration: 0.26, ease: "power1.in" },
-							boundary - 0.3
-						);
-					}
-					timeline.fromTo(
-						copy,
-						{ autoAlpha: 0, y: 22 },
-						{
-							autoAlpha: 1,
-							y: 0,
-							duration: 0.34,
-							ease: "power3.out",
-							immediateRender: false,
-						},
-						boundary - 0.04
-					);
-				});
-
-				if (progressBar) {
-					timeline.to(
-						progressBar,
-						{ scaleX: 1, duration: 5, ease: "none" },
-						0
-					);
-				} else {
-					timeline.to({}, { duration: 5 }, 0);
-				}
-				if (progressTrack) {
-					timeline.to(
-						progressTrack,
-						{ opacity: 0, duration: 0.2, ease: "none" },
-						4.8
-					);
-				}
-			}
+		const frames = Array.from(
+			section.querySelectorAll<HTMLElement>("[data-story-mpin-frame]")
+		);
+		const backgrounds = Array.from(
+			section.querySelectorAll<HTMLElement>("[data-story-mpin-bg]")
+		);
+		const copies = Array.from(
+			section.querySelectorAll<HTMLElement>("[data-story-mpin-copy]")
+		);
+		const progressBar = section.querySelector<HTMLElement>(
+			"[data-story-mpin-progress]"
+		);
+		const progressTrack = section.querySelector<HTMLElement>(
+			"[data-story-mpin-progress-track]"
 		);
 
+		const buildTimeline = (sticky: boolean) => {
+			frames.forEach((frame, index) => {
+				gsap.set(frame, {
+					opacity: index === 0 ? 1 : 0,
+					scale: 1.03,
+				});
+			});
+			backgrounds.forEach((background, index) => {
+				gsap.set(background, { opacity: index === 0 ? 1 : 0 });
+			});
+			copies.forEach((copy, index) => {
+				gsap.set(copy, {
+					autoAlpha: index === 0 ? 1 : 0,
+					y: index === 0 ? 0 : 22,
+				});
+			});
+			if (progressBar) {
+				gsap.set(progressBar, { scaleX: 0, transformOrigin: "left center" });
+			}
+			if (progressTrack) gsap.set(progressTrack, { opacity: 1 });
+
+			let syncTrackHeight: (() => void) | null = null;
+			if (sticky) {
+				stage.style.position = "sticky";
+				stage.style.top = "0px";
+				syncTrackHeight = () => {
+					track.style.height = `${Math.round(stage.offsetHeight * 4.4)}px`;
+				};
+				syncTrackHeight();
+				ScrollTrigger.addEventListener("refreshInit", syncTrackHeight);
+			}
+
+			const timeline = gsap.timeline({
+				defaults: { ease: "none" },
+				scrollTrigger: {
+					trigger: sticky ? track : stage,
+					start: "top top",
+					end: () => `+=${Math.round(stage.offsetHeight * 3.4)}`,
+					scrub: true,
+					...(sticky ? {} : { pin: stage, pinSpacing: true }),
+					invalidateOnRefresh: true,
+				},
+			});
+
+			// Five beats, one scroll-unit each (timeline total = 5).
+			frames.forEach((frame, index) => {
+				if (index > 0) {
+					timeline.to(
+						frame,
+						{ opacity: 1, duration: 0.3, ease: "power1.inOut" },
+						index - 0.16
+					);
+					if (backgrounds[index]) {
+						timeline.to(
+							backgrounds[index],
+							{ opacity: 1, duration: 0.34, ease: "power1.inOut" },
+							index - 0.16
+						);
+					}
+					if (frames[index - 1]) {
+						timeline.to(
+							frames[index - 1],
+							{ opacity: 0, duration: 0.01, ease: "none" },
+							index + 0.14
+						);
+					}
+					if (backgrounds[index - 1]) {
+						timeline.to(
+							backgrounds[index - 1],
+							{ opacity: 0, duration: 0.01, ease: "none" },
+							index + 0.18
+						);
+					}
+				}
+				timeline.fromTo(
+					frame,
+					{ scale: 1.03 },
+					{
+						scale: 1.07,
+						duration: 1.16,
+						ease: "none",
+						immediateRender: false,
+					},
+					Math.max(0, index - 0.16)
+				);
+			});
+
+			copies.forEach((copy, index) => {
+				if (index === 0) return;
+				const boundary = index;
+				if (copies[index - 1]) {
+					timeline.to(
+						copies[index - 1],
+						{ autoAlpha: 0, y: -18, duration: 0.26, ease: "power1.in" },
+						boundary - 0.3
+					);
+				}
+				timeline.fromTo(
+					copy,
+					{ autoAlpha: 0, y: 22 },
+					{
+						autoAlpha: 1,
+						y: 0,
+						duration: 0.34,
+						ease: "power3.out",
+						immediateRender: false,
+					},
+					boundary - 0.04
+				);
+			});
+
+			if (progressBar) {
+				timeline.to(
+					progressBar,
+					{ scaleX: 1, duration: 5, ease: "none" },
+					0
+				);
+			} else {
+				timeline.to({}, { duration: 5 }, 0);
+			}
+			if (progressTrack) {
+				timeline.to(
+					progressTrack,
+					{ opacity: 0, duration: 0.2, ease: "none" },
+					4.8
+				);
+			}
+
+			return () => {
+				timeline.scrollTrigger?.kill();
+				timeline.kill();
+				if (syncTrackHeight) {
+					ScrollTrigger.removeEventListener("refreshInit", syncTrackHeight);
+				}
+				if (sticky) {
+					stage.style.removeProperty("position");
+					stage.style.removeProperty("top");
+					track.style.removeProperty("height");
+				}
+			};
+		};
+
+		const mm = gsap.matchMedia();
+		mm.add(
+			"(max-width: 1023px) and (pointer: coarse) and (prefers-reduced-motion: no-preference)",
+			() => buildTimeline(true)
+		);
+		mm.add(
+			"(max-width: 1023px) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
+			() => buildTimeline(false)
+		);
 		return () => mm.revert();
 	}, []);
 
@@ -558,22 +587,23 @@ const Highlights = () => {
 						<h2 className={STORY_MOBILE_TITLE}>One Stop</h2>
 					</div>
 
-					<div
-						data-story-mpin-stage
-						className='relative h-svh w-full overflow-hidden bg-[#02000f] text-white'>
-						<div aria-hidden='true' className='absolute inset-0'>
-							{storyBeats.map((beat, index) => (
-								<div
-									key={beat.id}
-									data-story-mpin-bg={beat.id}
-									className='pointer-events-none absolute inset-[-8%] scale-[1.15] bg-cover bg-center opacity-0 blur-[38px] saturate-100 brightness-[0.46] will-change-[opacity]'
-									style={{
-										backgroundImage: `url("${beat.mobileFrame}")`,
-										opacity: index === 0 ? 1 : 0,
-									}}
-								/>
-							))}
-						</div>
+					<div data-story-mpin-track className='relative w-full'>
+						<div
+							data-story-mpin-stage
+							className='relative h-svh w-full overflow-hidden bg-[#02000f] text-white'>
+							<div aria-hidden='true' className='absolute inset-0'>
+								{storyBeats.map((beat, index) => (
+									<div
+										key={beat.id}
+										data-story-mpin-bg={beat.id}
+										className='pointer-events-none absolute inset-0 bg-cover bg-center opacity-0 will-change-[opacity]'
+										style={{
+											backgroundImage: `url("${beat.mobileBackdrop}")`,
+											opacity: index === 0 ? 1 : 0,
+										}}
+									/>
+								))}
+							</div>
 						<div aria-hidden='true' className={STORY_MPIN_SHADE} />
 
 						<div className='relative z-2 mx-auto flex h-full w-full max-w-xl flex-col justify-center px-5 pt-23 pb-12 [@media(max-height:620px)]:px-5 [@media(max-height:620px)]:pt-18 [@media(max-height:620px)]:pb-8'>
@@ -637,6 +667,7 @@ const Highlights = () => {
 							<span data-story-mpin-progress className={STORY_PROGRESS_BAR} />
 						</div>
 					</div>
+					</div>
 				</div>
 
 				{/* Static vertical storyboard — reduced motion (all sizes) */}
@@ -658,9 +689,9 @@ const Highlights = () => {
 							}`}>
 							<div
 								aria-hidden='true'
-								className='pointer-events-none absolute inset-[-8%] scale-[1.15] bg-cover bg-center opacity-[0.92] blur-[38px] saturate-100 brightness-[0.46]'
+								className='pointer-events-none absolute inset-0 bg-cover bg-center opacity-[0.92]'
 								style={{
-									backgroundImage: `url("${beat.mobileFrame}")`,
+									backgroundImage: `url("${beat.mobileBackdrop}")`,
 								}}
 							/>
 							<div aria-hidden='true' className={STORY_PANEL_SHADE} />
