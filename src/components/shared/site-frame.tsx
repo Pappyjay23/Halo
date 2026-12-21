@@ -3,7 +3,11 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { ScrollSmoother, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import Navbar from "@/components/ui/Navbar";
-import { scrollToSection } from "@/lib/scroll";
+import {
+	clearPendingScroll,
+	peekPendingScroll,
+	scrollToSection,
+} from "@/lib/scroll";
 import { SoundProvider } from "./sound-provider";
 
 /**
@@ -59,6 +63,40 @@ export function SiteFrame({ children }: { children: ReactNode }) {
 		};
 	}, []);
 
+	// Reduced motion has no ScrollSmoother; resolve deep links and pending
+	// section jumps with native scrolling once the page has laid out.
+	useEffect(() => {
+		if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+		const hash = window.location.hash;
+		const pendingId = peekPendingScroll();
+		const targetId =
+			hash.length > 1 ? decodeURIComponent(hash.slice(1)) : pendingId;
+		if (!targetId) return;
+		const hasPending = hash.length <= 1;
+		if (!hasPending && pendingId) clearPendingScroll();
+
+		let frame = 0;
+		let attempts = 0;
+		let cancelled = false;
+		const jump = () => {
+			if (cancelled) return;
+			const target = document.getElementById(targetId);
+			const ready =
+				target && document.documentElement.scrollHeight > window.innerHeight * 2;
+			if (!ready) {
+				if (attempts++ < 900) frame = requestAnimationFrame(jump);
+				return;
+			}
+			target.scrollIntoView({ behavior: "auto", block: "start" });
+			if (hasPending) clearPendingScroll();
+		};
+		frame = requestAnimationFrame(jump);
+		return () => {
+			cancelled = true;
+			cancelAnimationFrame(frame);
+		};
+	}, []);
+
 	useGSAP(() => {
 		const wrapper = wrapperRef.current;
 		const content = contentRef.current;
@@ -73,23 +111,30 @@ export function SiteFrame({ children }: { children: ReactNode }) {
 				// Mobile browser chrome resizing shouldn't re-measure pins mid-scroll.
 				ignoreMobileResize: true,
 			});
-			// Honour deep links (#specs, #highlights, …) once streamed content,
-			// smooth scrolling and ScrollTrigger pin spacing are laid out.
+			// Honour deep links (#specs, #highlights, …) or a pending section
+			// queued from another route (e.g. the 404 page) once streamed
+			// content, smooth scrolling and pin spacing are laid out.
 			let frame = 0;
 			let attempts = 0;
 			const hash = window.location.hash;
-			if (hash.length > 1) {
-				const id = decodeURIComponent(hash.slice(1));
+			const pendingId = peekPendingScroll();
+			const targetId =
+				hash.length > 1 ? decodeURIComponent(hash.slice(1)) : pendingId;
+			const hasPending = hash.length <= 1;
+			if (!hasPending && pendingId) clearPendingScroll();
+			if (targetId) {
 				const jump = () => {
-					const target = document.getElementById(id);
+					const target = document.getElementById(targetId);
 					const ready =
-						target && document.documentElement.scrollHeight > window.innerHeight * 2;
+						target &&
+						document.documentElement.scrollHeight > window.innerHeight * 2;
 					if (!ready) {
 						if (attempts++ < 900) frame = requestAnimationFrame(jump);
 						return;
 					}
 					ScrollSmoother.refresh();
 					smoother.scrollTo(target, false, "top top");
+					if (hasPending) clearPendingScroll();
 				};
 				frame = requestAnimationFrame(jump);
 			}

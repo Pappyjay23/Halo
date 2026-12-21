@@ -37,22 +37,22 @@ const siteUrl = "https://halo-vp.vercel.app";
 
 export const metadata: Metadata = {
 	metadataBase: new URL(siteUrl),
-	title: "Halo — Premium Headphones",
+	title: "Halo — Shut out the noise. Be in your world.",
 	description:
-		"Halo headphones deliver immersive sound, premium design, and next-level comfort. Redefine how you listen—experience Halo today.",
+		"One morning commute, one pair of Halo headphones, and a quieter world on the other side. Explore the One Stop story, exploded specs, colorways and more.",
 
 	openGraph: {
-		title: "Halo — Premium Headphones",
+		title: "Halo — Shut out the noise. Be in your world.",
 		description:
-			"Discover Halo headphones: immersive sound, premium design, and ultimate comfort. Redefine your listening experience.",
+			"One morning commute, one pair of Halo headphones, and a quieter world on the other side. Explore the One Stop story and the concept behind Halo.",
 		url: "/",
 		siteName: "Halo",
 		images: [
 			{
-				url: "/og-image.png",
+				url: "/og-image.jpg",
 				width: 1200,
 				height: 630,
-				alt: "Halo Headphones",
+				alt: "Halo headphones resting on a rain-damp stone ledge beside a station window at blue hour — Shut out the noise. Be in your world.",
 			},
 		],
 		locale: "en_US",
@@ -61,10 +61,10 @@ export const metadata: Metadata = {
 
 	twitter: {
 		card: "summary_large_image",
-		title: "Halo — Premium Headphones",
+		title: "Halo — Shut out the noise. Be in your world.",
 		description:
-			"Premium sound. Iconic design. Meet Halo headphones—the ultimate way to experience music.",
-		images: ["/og-image.png"],
+			"One morning commute, one pair of Halo headphones, and a quieter world on the other side.",
+		images: ["/og-image.jpg"],
 	},
 
 	icons: {

@@ -13,7 +13,10 @@ import {
 import { gsap } from "@/lib/gsap";
 
 const AMBIENT_SRC = "/sounds/ambient.mp3";
+const CLICK_SRC = "/sounds/click.wav";
 const AMBIENT_VOLUME = 0.26;
+const CLICK_VOLUME = 0.5;
+const CLICK_VOICES = 3;
 const INTERACTIVE_SELECTOR =
 	'a, button:not([disabled]), [role="button"]:not([aria-disabled="true"]), [role="radio"], [role="tab"], [role="switch"]';
 
@@ -43,7 +46,8 @@ export function SoundProvider({ children }: { children: ReactNode }) {
 	const [isPlaying, setIsPlaying] = useState(false);
 	const playingRef = useRef(false);
 	const ambientRef = useRef<HTMLAudioElement | null>(null);
-	const audioContextRef = useRef<AudioContext | null>(null);
+	const clickPoolRef = useRef<HTMLAudioElement[]>([]);
+	const clickVoiceRef = useRef(0);
 
 	const getAmbient = useCallback(() => {
 		if (ambientRef.current) return ambientRef.current;
@@ -56,29 +60,16 @@ export function SoundProvider({ children }: { children: ReactNode }) {
 	}, []);
 
 	const playTick = useCallback(() => {
-		if (typeof window === "undefined") return;
+		const pool = clickPoolRef.current;
+		if (!pool.length) return;
+		const voice = pool[clickVoiceRef.current % pool.length];
+		clickVoiceRef.current += 1;
 		try {
-			const AudioCtor =
-				window.AudioContext ??
-				(window as typeof window & { webkitAudioContext?: typeof AudioContext })
-					.webkitAudioContext;
-			if (!AudioCtor) return;
-			const context = audioContextRef.current ?? new AudioCtor();
-			audioContextRef.current = context;
-			if (context.state === "suspended") void context.resume();
-
-			const now = context.currentTime;
-			const oscillator = context.createOscillator();
-			const gain = context.createGain();
-			oscillator.type = "triangle";
-			oscillator.frequency.setValueAtTime(860, now);
-			oscillator.frequency.exponentialRampToValueAtTime(520, now + 0.05);
-			gain.gain.setValueAtTime(0.0001, now);
-			gain.gain.exponentialRampToValueAtTime(0.045, now + 0.006);
-			gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
-			oscillator.connect(gain).connect(context.destination);
-			oscillator.start(now);
-			oscillator.stop(now + 0.085);
+			voice.pause();
+			voice.currentTime = 0;
+			voice.volume = CLICK_VOLUME;
+			const played = voice.play();
+			if (played) played.catch(() => {});
 		} catch {
 			// Interface tick is an enhancement only.
 		}
@@ -143,6 +134,23 @@ export function SoundProvider({ children }: { children: ReactNode }) {
 	}, [playTick]);
 
 	useEffect(() => {
+		const pool = Array.from({ length: CLICK_VOICES }, () => {
+			const audio = new Audio(CLICK_SRC);
+			audio.preload = "auto";
+			audio.volume = CLICK_VOLUME;
+			return audio;
+		});
+		clickPoolRef.current = pool;
+		return () => {
+			pool.forEach((audio) => {
+				audio.pause();
+				audio.src = "";
+			});
+			clickPoolRef.current = [];
+		};
+	}, []);
+
+	useEffect(() => {
 		return () => {
 			const audio = ambientRef.current;
 			if (audio) {
@@ -150,10 +158,7 @@ export function SoundProvider({ children }: { children: ReactNode }) {
 				audio.pause();
 				audio.src = "";
 			}
-			const context = audioContextRef.current;
-			if (context && context.state !== "closed") void context.close();
 			ambientRef.current = null;
-			audioContextRef.current = null;
 		};
 	}, []);
 

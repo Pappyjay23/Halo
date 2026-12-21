@@ -145,7 +145,13 @@ const Navbar = () => {
 						style={{ "--enter-delay": "0s" } as CSSProperties}
 						className='enter-fade flex items-center absolute left-1/2 -translate-x-1/2 cursor-pointer'>
 						<div className='rounded-full relative overflow-hidden flex items-center justify-center backdrop-blur-md w-7.5 h-7.5 md:w-12.5 md:h-12.5'>
-							<Image src='/logo.png' alt='Logo' fill className='object-cover' />
+							<Image
+								src='/logo.png'
+								alt='Logo'
+								fill
+								sizes='(min-width: 768px) 50px, 30px'
+								className='object-cover'
+							/>
 						</div>
 						<p className='text-lg md:text-2xl font-extrabold font-plus-jakarta-sans'>
 							Halo

@@ -4,6 +4,36 @@ export function prefersReducedMotion() {
 	return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+const PENDING_SCROLL_KEY = "halo.pendingScroll";
+
+/** Remember a section to jump to after navigating back to the home page. */
+export function queueSectionScroll(id: string) {
+	if (typeof window === "undefined" || !id) return;
+	try {
+		window.sessionStorage.setItem(PENDING_SCROLL_KEY, id);
+	} catch {
+		// Storage may be blocked; navigation still works.
+	}
+}
+
+export function peekPendingScroll() {
+	if (typeof window === "undefined") return null;
+	try {
+		return window.sessionStorage.getItem(PENDING_SCROLL_KEY);
+	} catch {
+		return null;
+	}
+}
+
+export function clearPendingScroll() {
+	if (typeof window === "undefined") return;
+	try {
+		window.sessionStorage.removeItem(PENDING_SCROLL_KEY);
+	} catch {
+		// Ignore blocked storage.
+	}
+}
+
 /**
  * Scrolls to an element using ScrollSmoother when active, falling back to
  * native scrolling. Optionally moves keyboard focus to the destination.
