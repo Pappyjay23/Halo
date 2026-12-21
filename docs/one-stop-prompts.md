@@ -165,3 +165,36 @@ colour grade. The reference images define only the Halo headphone design. No
 people, no hands, no text, no labels, no numbers, no logos, no watermarks, no
 extra headphones, no illustration, no CGI, no 3D render.
 ```
+
+## Closing CTA — earcup on the ledge (`cta-earcup.webp`)
+
+Chosen generation: `Headphone_resting_on_stone_ledge_b12a90d1_2K.jpg`, optimised into
+`public/images/cta/cta-earcup.webp` (2400×1340) and a 4:5 mobile crop
+`cta-earcup-mobile.webp` (1200×1500).
+
+```text
+Live-action cinematic macro film still of the pale icy-blue Halo over-ear
+headphones resting at rest on a rain-damp dark stone ledge beside a misted
+station window at blue hour, placed right of centre. Smooth matte icy-blue
+earcup shells, soft memory-foam ear cushion, small circular control dial,
+light-grey knit headband and slim aluminium hinge catching cool cyan rim light
+like a faint halo reflection. Raindrops on the glass, city lights dissolving
+into soft bokeh behind. The left half of the frame falls into deep indigo shadow
+and stays uncluttered for closing typography. No person, no hands, no text, no
+logos, no watermarks, no extra headphones. Shot on ARRI Alexa 35 with a 90mm
+macro lens at T2.8, shallow depth of field, natural low-light practicals, Kodak
+Vision3 500T colour, fine natural film grain, cold slate-blue and indigo palette
+with a hint of cyan, 16:9. The reference images define only the Halo headphone
+design, not the rendering style. No illustration, no CGI, no 3D render.
+```
+
+Optional mobile recompose:
+
+```text
+Recompose this exact live-action still as a 4:5 portrait frame keeping the same
+Halo headphones, wet stone ledge, rain-streaked window, blue-hour bokeh,
+lighting, colour grade and film grain identical. Shift the composition so the
+headphones sit in the upper-right two-thirds while the lower third stays dark,
+calm and uncluttered for caption text. 4:5, photographic, fine natural film
+grain. No text, no logos, no watermarks.
+```
