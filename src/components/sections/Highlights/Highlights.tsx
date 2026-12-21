@@ -7,6 +7,53 @@ import { gsap } from "@/lib/gsap";
 import { noiseFragments, storyBeats, type StoryBeat } from "@/lib/story";
 import { StoryEffects } from "./StoryEffects";
 
+const STORY_KICKER =
+	"m-0 flex items-center gap-[0.9rem] font-dm-sans text-[11px] font-medium tracking-[0.26em] text-white/55 uppercase";
+const STORY_KICKER_ACCENT =
+	"text-white/82 before:mr-[0.9rem] before:inline-block before:h-px before:w-6 before:bg-white/30 before:align-middle before:content-['']";
+const STORY_TIME =
+	"m-0 flex items-center gap-[0.8rem] font-dm-sans text-xs font-medium tracking-[0.24em] text-(--beat-accent,#7fe6ff) uppercase";
+const STORY_TIME_LINE = "block h-px w-10 bg-current opacity-60";
+const STORY_CAPTION_DESKTOP =
+	"mt-4 font-plus-jakarta-sans text-[clamp(2.15rem,3.45vw,3.6rem)] leading-[1.02] font-extrabold tracking-[-0.035em] text-balance text-white [text-shadow:0_6px_34px_rgb(0_0_0/0.45)]";
+const STORY_CAPTION_MOBILE =
+	"mt-4 font-plus-jakarta-sans text-[clamp(1.9rem,8.1vw,2.75rem)] leading-[1.02] font-extrabold tracking-[-0.035em] text-balance text-white [text-shadow:0_6px_34px_rgb(0_0_0/0.45)]";
+const STORY_CLOSING_DESKTOP =
+	"mt-4 font-plus-jakarta-sans text-[clamp(2.7rem,5.1vw,5.3rem)] leading-[1.02] font-extrabold tracking-[-0.035em] text-balance text-white [text-shadow:0_8px_40px_rgb(0_0_0/0.5)]";
+const STORY_CLOSING_MOBILE =
+	"mt-4 font-plus-jakarta-sans text-[clamp(2.15rem,9.4vw,3.35rem)] leading-[1.02] font-extrabold tracking-[-0.035em] text-balance text-white [text-shadow:0_8px_40px_rgb(0_0_0/0.5)]";
+const STORY_OUTLINE =
+	"font-plus-jakarta-sans leading-[1.02] font-extrabold tracking-[-0.035em] text-balance text-transparent [-webkit-text-stroke:1px_#00bfff] drop-shadow-[0_0_22px_rgba(0,191,255,0.25)]";
+const STORY_OUTLINE_DESKTOP = `mt-[0.15em] text-[clamp(2.7rem,5.1vw,5.3rem)] ${STORY_OUTLINE}`;
+const STORY_OUTLINE_MOBILE = `mt-[0.15em] text-[clamp(2.15rem,9.4vw,3.35rem)] ${STORY_OUTLINE}`;
+const STORY_PROGRESS_TRACK =
+	"absolute right-0 bottom-0 left-0 z-7 h-0.5 bg-white/8";
+const STORY_PROGRESS_BAR =
+	"block h-full w-full origin-left bg-[linear-gradient(90deg,#7fe6ff_0%,#6aa9ff_52%,#84ffe8_100%)] shadow-[0_0_14px_rgb(127_230_255/0.55)]";
+const STORY_MOBILE_HEAD =
+	"mx-auto max-w-xl px-5 pt-22 pb-10 lg:pt-26";
+const STORY_MOBILE_TITLE =
+	"mt-[0.9rem] mb-0 font-plus-jakarta-sans text-[clamp(2.5rem,11vw,4rem)] leading-[0.98] font-extrabold tracking-[-0.035em]";
+const STORY_MPIN_SHADE =
+	"pointer-events-none absolute inset-0 z-1 bg-[radial-gradient(ellipse_120%_72%_at_50%_38%,rgb(2_0_15/0)_0%,rgb(2_0_15/0.2)_60%,rgb(2_0_15/0.84)_100%),linear-gradient(to_bottom,rgb(2_0_15/0.54)_0%,rgb(2_0_15/0.04)_20%,rgb(2_0_15/0.2)_66%,rgb(2_0_15/0.95)_100%)]";
+const STORY_PANEL_SHADE =
+	"pointer-events-none absolute inset-0 z-1 bg-[radial-gradient(ellipse_120%_72%_at_50%_38%,rgb(2_0_15/0)_0%,rgb(2_0_15/0.2)_60%,rgb(2_0_15/0.84)_100%),linear-gradient(to_bottom,rgb(2_0_15/0.54)_0%,rgb(2_0_15/0.04)_20%,rgb(2_0_15/0.2)_66%,rgb(2_0_15/0.95)_100%)]";
+const STORY_MPIN_FRAME =
+	"absolute inset-0 origin-center overflow-hidden rounded-2xl border border-white/14 bg-[#05081a] opacity-0 shadow-[0_28px_70px_rgb(0_0_0/0.55),0_0_0_1px_rgb(0_0_0/0.35)] will-change-[transform,opacity] first:opacity-100";
+const STORY_PANEL_FRAME =
+	"relative aspect-video w-full overflow-hidden rounded-2xl border border-white/14 bg-[#05081a] shadow-[0_28px_70px_rgb(0_0_0/0.55),0_0_0_1px_rgb(0_0_0/0.35)]";
+const STORY_IMG =
+	"block h-full w-full object-cover select-none pointer-events-none";
+const STORY_PANEL_NOISE =
+	"pointer-events-none absolute inset-0 z-2 overflow-hidden font-dm-sans text-[0.78rem] font-medium tracking-[-0.01em] text-[rgb(232_244_240/0.72)] [text-shadow:0_1px_14px_rgb(0_0_0/0.65)]";
+
+const STORY_PANEL_NOISE_SPANS = [
+	"top-[10%] left-[7%] -rotate-4 text-[0.92rem]",
+	"top-[16%] right-[6%] rotate-3 text-[rgb(176_224_207/0.78)]",
+	"top-[48%] left-[8%] -rotate-2 text-[0.82rem] text-[rgb(146_228_255/0.78)]",
+	"right-[8%] bottom-[10%] rotate-4 text-[0.8rem]",
+];
+
 function StoryWave({
 	beatId,
 	idPrefix,
@@ -18,7 +65,7 @@ function StoryWave({
 	return (
 		<svg
 			aria-hidden='true'
-			className='story-panel-wave'
+			className='pointer-events-none absolute top-[55%] left-[46%] z-2 h-[22%] w-[54%] overflow-visible'
 			viewBox='0 0 100 32'
 			preserveAspectRatio='none'>
 			<defs>
@@ -58,9 +105,12 @@ function BeatOverlays({
 	return (
 		<>
 			{beat.id === "seal" && (
-				<div aria-hidden='true' className='story-panel-ring'>
-					<i />
-					<span />
+				<div
+					aria-hidden='true'
+					style={{ transform: "translate(-50%, -50%)" }}
+					className='pointer-events-none absolute top-[58.5%] left-[67.3%] z-2 aspect-square w-[25.4%] animate-[story-ring-breathe_5.5s_ease-in-out_infinite_alternate] rounded-full border border-[rgb(127_230_255/0.28)] shadow-[0_0_22px_rgb(84_200_255/0.12)]'>
+					<i className='absolute inset-[12%] rounded-full border-[1.5px] border-[rgb(127_230_255/0.74)] border-b-[rgb(127_230_255/0.22)] border-l-transparent shadow-[0_0_18px_rgb(111_226_255/0.4)]' />
+					<span className='absolute inset-[28%] rounded-full border border-[rgb(127_230_255/0.32)] border-r-transparent' />
 				</div>
 			)}
 
@@ -69,11 +119,13 @@ function BeatOverlays({
 			)}
 
 			{(beat.id === "noise" || beat.id === "reach") && (
-				<div aria-hidden='true' className='story-panel-noise'>
+				<div aria-hidden='true' className={STORY_PANEL_NOISE}>
 					{noiseFragments
 						.slice(0, beat.id === "noise" ? 4 : 2)
 						.map((fragment, fragmentIndex) => (
-							<span key={`${fragment.text}-${fragmentIndex}`}>
+							<span
+								key={`${fragment.text}-${fragmentIndex}`}
+								className={`absolute whitespace-nowrap ${STORY_PANEL_NOISE_SPANS[fragmentIndex]}`}>
 								{fragment.text}
 							</span>
 						))}
@@ -403,18 +455,20 @@ const Highlights = () => {
 
 	return (
 		<Element name='highlights' id='highlights'>
-			<section ref={sectionRef} className='story-section'>
+			<section ref={sectionRef} className='relative w-full bg-[#02000f]'>
 				{/* Desktop — pinned, scroll-scrubbed story */}
-				<div data-story-desktop className='story-desktop'>
-					<div data-story-stage className='story-stage'>
+				<div data-story-desktop className='hidden motion-safe:lg:block'>
+					<div
+						data-story-stage
+						className='relative h-svh w-full overflow-hidden bg-[#03040f] text-white'>
 						<h2 className='sr-only'>One Stop — a Halo story</h2>
 
-						<div className='story-frames'>
+						<div className='absolute inset-0'>
 							{storyBeats.map((beat, index) => (
 								<div
 									key={beat.id}
 									data-story-frame={beat.id}
-									className='story-frame'>
+									className='absolute inset-0 origin-center will-change-[transform,opacity]'>
 									<Image
 										src={beat.frame}
 										alt={beat.imageAlt}
@@ -424,53 +478,53 @@ const Highlights = () => {
 										fetchPriority={index === 0 ? "high" : "auto"}
 										unoptimized
 										draggable={false}
-										className='story-frame-img'
+										className={STORY_IMG}
 										style={{ objectPosition: beat.focus ?? "center" }}
 									/>
 									<div
 										aria-hidden='true'
-										className='story-frame-grade'
+										className='pointer-events-none absolute inset-0'
 										style={{ background: beat.grade }}
 									/>
 								</div>
 							))}
 						</div>
 
-						<div aria-hidden='true' className='story-vignette' />
-
-						<StoryEffects
-							progressRef={progressRef}
-							activeRef={activeRef}
+						<div
+							aria-hidden='true'
+							className='pointer-events-none absolute inset-0 z-2 bg-[linear-gradient(to_top,rgb(2_3_14/0.72)_0%,rgb(2_3_14/0)_34%),radial-gradient(ellipse_92%_88%_at_50%_48%,transparent_48%,rgb(2_2_12/0.55)_100%)]'
 						/>
 
-						<div className='story-chrome'>
-							<p className='story-kicker'>
-								Highlights <span>One Stop</span>
+						<StoryEffects progressRef={progressRef} activeRef={activeRef} />
+
+						<div className='pointer-events-none absolute top-0 right-0 left-0 z-6 px-[clamp(1.5rem,5vw,5rem)] pt-25'>
+							<p className={STORY_KICKER}>
+								Highlights <span className={STORY_KICKER_ACCENT}>One Stop</span>
 							</p>
 						</div>
 
-						<div className='story-beats'>
+						<div className='pointer-events-none absolute inset-0 z-6'>
 							{storyBeats.map((beat) => (
 								<div
 									key={beat.id}
 									data-story-copy={beat.id}
 									style={{ "--beat-accent": beat.accent } as CSSProperties}
-									className={`story-copy${
-										beat.closing ? " story-copy-closing" : ""
+									className={`absolute bottom-[clamp(4.5rem,11vh,7.5rem)] left-[clamp(1.5rem,5vw,5rem)] will-change-[transform,opacity] ${
+										beat.closing
+											? "w-[min(52rem,68vw)]"
+											: "w-[min(46rem,62vw)]"
 									}`}>
-									<p className='story-time'>
+									<p className={STORY_TIME}>
 										<span>{beat.time}</span>
-										<i className='story-time-line' />
+										<i className={STORY_TIME_LINE} />
 									</p>
 									{beat.closing ? (
 										<>
-											<p className='story-closing-main'>{beat.lines[0]}</p>
-											<p className='story-closing-outline'>
-												{beat.lines[1]}
-											</p>
+											<p className={STORY_CLOSING_DESKTOP}>{beat.lines[0]}</p>
+											<p className={STORY_OUTLINE_DESKTOP}>{beat.lines[1]}</p>
 										</>
 									) : (
-										<p className='story-caption'>{beat.lines[0]}</p>
+										<p className={STORY_CAPTION_DESKTOP}>{beat.lines[0]}</p>
 									)}
 								</div>
 							))}
@@ -479,36 +533,40 @@ const Highlights = () => {
 						<div
 							data-story-cue
 							aria-hidden='true'
-							className='story-cue'>
+							className='absolute right-[clamp(1.5rem,5vw,5rem)] bottom-[clamp(2.5rem,6vh,4rem)] z-7 flex items-center gap-[0.7rem] font-dm-sans text-[10px] font-medium tracking-[0.24em] text-white/55 uppercase'>
 							<span>Scroll</span>
-							<i />
+							<i className='block h-px w-9 animate-[story-cue-slide_2.2s_ease-in-out_infinite] bg-white/40' />
 						</div>
 
 						<div
 							data-story-progress-track
 							aria-hidden='true'
-							className='story-progress'>
-							<span data-story-progress />
+							className={STORY_PROGRESS_TRACK}>
+							<span data-story-progress className={STORY_PROGRESS_BAR} />
 						</div>
 					</div>
 				</div>
 
 				{/* Phones + tablets with motion — pinned vertical crossfade stage */}
-				<div data-story-mobile-pin className='story-mobile-pin'>
-					<div className='story-mobile-head'>
-						<p className='story-kicker'>
-							Highlights <span>One Stop</span>
+				<div
+					data-story-mobile-pin
+					className='hidden w-full bg-[#02000f] text-white motion-safe:max-lg:block'>
+					<div className={STORY_MOBILE_HEAD}>
+						<p className={STORY_KICKER}>
+							Highlights <span className={STORY_KICKER_ACCENT}>One Stop</span>
 						</p>
-						<h2 className='story-mobile-title'>One Stop</h2>
+						<h2 className={STORY_MOBILE_TITLE}>One Stop</h2>
 					</div>
 
-					<div data-story-mpin-stage className='story-mpin-stage'>
-						<div aria-hidden='true' className='story-mpin-bgs'>
+					<div
+						data-story-mpin-stage
+						className='relative h-svh w-full overflow-hidden bg-[#02000f] text-white'>
+						<div aria-hidden='true' className='absolute inset-0'>
 							{storyBeats.map((beat, index) => (
 								<div
 									key={beat.id}
 									data-story-mpin-bg={beat.id}
-									className='story-mpin-bg'
+									className='pointer-events-none absolute inset-[-8%] scale-[1.15] bg-cover bg-center opacity-0 blur-[38px] saturate-100 brightness-[0.46] will-change-[opacity]'
 									style={{
 										backgroundImage: `url("${beat.mobileFrame}")`,
 										opacity: index === 0 ? 1 : 0,
@@ -516,15 +574,15 @@ const Highlights = () => {
 								/>
 							))}
 						</div>
-						<div aria-hidden='true' className='story-mpin-shade' />
+						<div aria-hidden='true' className={STORY_MPIN_SHADE} />
 
-						<div className='story-mpin-inner'>
-							<div className='story-mpin-frames'>
+						<div className='relative z-2 mx-auto flex h-full w-full max-w-xl flex-col justify-center px-5 pt-23 pb-12 [@media(max-height:620px)]:px-5 [@media(max-height:620px)]:pt-18 [@media(max-height:620px)]:pb-8'>
+							<div className='relative aspect-video w-full shrink-0 [@media(max-height:620px)]:mx-auto [@media(max-height:620px)]:w-[min(100%,calc((100svh_-_17rem)*16/9))]'>
 								{storyBeats.map((beat, index) => (
 									<div
 										key={beat.id}
 										data-story-mpin-frame={beat.id}
-										className='story-mpin-frame'>
+										className={STORY_MPIN_FRAME}>
 										<Image
 											src={beat.mobileFrame}
 											alt={beat.imageAlt}
@@ -534,16 +592,19 @@ const Highlights = () => {
 											fetchPriority={index === 0 ? "high" : "auto"}
 											unoptimized
 											draggable={false}
-											className='story-mpin-img'
+											className={STORY_IMG}
 											style={{ objectPosition: beat.focus ?? "center" }}
 										/>
-										<div aria-hidden='true' className='story-mpin-grade' />
+										<div
+											aria-hidden='true'
+											className='pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgb(2_3_14/0.38)_0%,rgb(2_3_14/0)_40%)]'
+										/>
 										<BeatOverlays beat={beat} idPrefix='story-mpin' />
 									</div>
 								))}
 							</div>
 
-							<div className='story-mpin-copies'>
+							<div className='mt-[1.85rem] grid w-full [@media(max-height:620px)]:mt-[1.1rem]'>
 								{storyBeats.map((beat) => (
 									<div
 										key={beat.id}
@@ -551,20 +612,18 @@ const Highlights = () => {
 										style={
 											{ "--beat-accent": beat.accent } as CSSProperties
 										}
-										className='story-mpin-copy'>
-										<p className='story-time'>
+										className='invisible col-start-1 row-start-1 w-full opacity-0 will-change-[transform,opacity] first:visible first:opacity-100'>
+										<p className={STORY_TIME}>
 											<span>{beat.time}</span>
-											<i className='story-time-line' />
+											<i className={STORY_TIME_LINE} />
 										</p>
 										{beat.closing ? (
 											<>
-												<p className='story-closing-main'>{beat.lines[0]}</p>
-												<p className='story-closing-outline'>
-													{beat.lines[1]}
-												</p>
+												<p className={STORY_CLOSING_MOBILE}>{beat.lines[0]}</p>
+												<p className={STORY_OUTLINE_MOBILE}>{beat.lines[1]}</p>
 											</>
 										) : (
-											<p className='story-caption'>{beat.lines[0]}</p>
+											<p className={STORY_CAPTION_MOBILE}>{beat.lines[0]}</p>
 										)}
 									</div>
 								))}
@@ -574,41 +633,43 @@ const Highlights = () => {
 						<div
 							data-story-mpin-progress-track
 							aria-hidden='true'
-							className='story-progress'>
-							<span data-story-mpin-progress />
+							className={STORY_PROGRESS_TRACK}>
+							<span data-story-mpin-progress className={STORY_PROGRESS_BAR} />
 						</div>
 					</div>
 				</div>
 
 				{/* Static vertical storyboard — reduced motion (all sizes) */}
-				<div className='story-mobile'>
-					<div className='story-mobile-head'>
-						<p className='story-kicker'>
-							Highlights <span>One Stop</span>
+				<div className='block w-full bg-[#02000f] text-white motion-safe:max-lg:hidden lg:mx-auto lg:max-w-3xl lg:shadow-[0_0_90px_rgb(0_0_0/0.5)] lg:motion-safe:hidden'>
+					<div className={STORY_MOBILE_HEAD}>
+						<p className={STORY_KICKER}>
+							Highlights <span className={STORY_KICKER_ACCENT}>One Stop</span>
 						</p>
-						<h2 className='story-mobile-title'>One Stop</h2>
+						<h2 className={STORY_MOBILE_TITLE}>One Stop</h2>
 					</div>
 
 					{storyBeats.map((beat, index) => (
 						<article
 							key={beat.id}
 							data-story-panel={beat.id}
-							style={
-								{
-									"--beat-accent": beat.accent,
-									"--beat-image": `url("${beat.mobileFrame}")`,
-								} as CSSProperties
-							}
-							className={`story-panel${
-								beat.closing ? " story-panel-closing" : ""
+							style={{ "--beat-accent": beat.accent } as CSSProperties}
+							className={`relative flex w-full items-center overflow-hidden bg-[#02000f] px-5 py-10 lg:min-h-[min(92svh,54rem)] lg:px-8 lg:py-16 ${
+								beat.closing ? "min-h-[92svh]" : "min-h-[84svh]"
 							}`}>
-							<div aria-hidden='true' className='story-panel-ambient' />
+							<div
+								aria-hidden='true'
+								className='pointer-events-none absolute inset-[-8%] scale-[1.15] bg-cover bg-center opacity-[0.92] blur-[38px] saturate-100 brightness-[0.46]'
+								style={{
+									backgroundImage: `url("${beat.mobileFrame}")`,
+								}}
+							/>
+							<div aria-hidden='true' className={STORY_PANEL_SHADE} />
 
-							<div className='story-panel-inner'>
-								<div className='story-panel-frame'>
+							<div className='relative z-2 mx-auto flex w-full max-w-xl flex-col gap-7'>
+								<div className={STORY_PANEL_FRAME}>
 									<div
 										data-story-panel-image
-										className='story-panel-media'>
+										className='absolute inset-0 will-change-transform'>
 										<Image
 											src={beat.mobileFrame}
 											alt={beat.imageAlt}
@@ -618,30 +679,32 @@ const Highlights = () => {
 											fetchPriority={index === 0 ? "high" : "auto"}
 											unoptimized
 											draggable={false}
-											className='story-panel-img'
+											className={STORY_IMG}
 											style={{ objectPosition: beat.focus ?? "center" }}
 										/>
 										<div
 											aria-hidden='true'
-											className='story-panel-grade'
+											className='absolute inset-0 bg-[linear-gradient(to_top,rgb(2_3_14/0.42)_0%,rgb(2_3_14/0)_42%)]'
 										/>
 									</div>
 
 									<BeatOverlays beat={beat} idPrefix='story' />
 								</div>
 
-								<div data-story-panel-copy className='story-panel-copy'>
-									<p className='story-time'>
+								<div
+									data-story-panel-copy
+									className='relative z-3 mx-auto w-full px-1 will-change-[transform,opacity]'>
+									<p className={STORY_TIME}>
 										<span>{beat.time}</span>
-										<i className='story-time-line' />
+										<i className={STORY_TIME_LINE} />
 									</p>
 									{beat.closing ? (
 										<>
-											<p className='story-closing-main'>{beat.lines[0]}</p>
-											<p className='story-closing-outline'>{beat.lines[1]}</p>
+											<p className={STORY_CLOSING_MOBILE}>{beat.lines[0]}</p>
+											<p className={STORY_OUTLINE_MOBILE}>{beat.lines[1]}</p>
 										</>
 									) : (
-										<p className='story-caption'>{beat.lines[0]}</p>
+										<p className={STORY_CAPTION_MOBILE}>{beat.lines[0]}</p>
 									)}
 								</div>
 							</div>

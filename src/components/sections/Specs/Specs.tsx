@@ -233,7 +233,7 @@ const Specs = () => {
 			<Element name='specs' id='specs'>
 				<section
 					ref={sectionRef}
-					className='relative w-full overflow-hidden bg-[linear-gradient(to_bottom,#09002D_0%,#06001E_50%,#02000F_100%)] py-20 lg:py-28 xl:py-32'>
+					className='group relative w-full overflow-hidden bg-[linear-gradient(to_bottom,#09002D_0%,#06001E_50%,#02000F_100%)] py-20 lg:py-28 xl:py-32'>
 					{/* Ambient glow, carrying the hero's blue-violet light into the chapter */}
 					<div
 						aria-hidden='true'
@@ -251,12 +251,12 @@ const Specs = () => {
 									Specifications
 								</p>
 								<h2 className='mt-4 font-plus-jakarta-sans text-4xl font-extrabold leading-[1.02] tracking-tight md:text-5xl xl:text-[3.4rem]'>
-									<span className='spec-line-mask block pb-1 -mb-1'>
+									<span className='block overflow-visible pb-1 -mb-1 group-data-[spec-mask=on]:overflow-hidden'>
 										<span data-spec-line className='block text-white'>
 											Built around
 										</span>
 									</span>
-									<span className='spec-line-mask block pb-1 -mb-1'>
+									<span className='block overflow-visible pb-1 -mb-1 group-data-[spec-mask=on]:overflow-hidden'>
 										<span
 											data-spec-line
 											className='block text-transparent [-webkit-text-stroke:1px_#00BFFF] drop-shadow-[0_0_18px_rgba(0,191,255,0.22)]'>
@@ -283,7 +283,7 @@ const Specs = () => {
 											{/* The exploded plate pans/zooms to the active chapter */}
 											<div
 												data-spec-plate
-												className='spec-plate-zoom'
+												className='absolute inset-0 origin-center transition-transform duration-[950ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform'
 												style={
 													{
 														transform: plateView.transform,
@@ -297,22 +297,24 @@ const Specs = () => {
 													sizes='(max-width: 1023px) 420px, 540px'
 													unoptimized
 													draggable={false}
-													className='spec-plate-img'
+													className='block h-full w-full object-cover select-none pointer-events-none'
 												/>
 												{openItem.hotspots.map((spot, index) => (
 													<span
 														key={`${openItem.id}-${index}`}
 														data-spec-marker={openItem.id}
 														aria-hidden='true'
-														className='spec-marker'
+														className="pointer-events-none absolute grid size-[2.15rem] origin-center place-items-center transform-[translate(-50%,-50%)_scale(var(--marker-scale,1))] before:absolute before:inset-[-0.3rem] before:animate-[spec-marker-ping_2.7s_cubic-bezier(0,0,0.2,1)_0.35s_infinite] before:rounded-full before:border before:border-[rgb(127_230_255/0.42)] before:content-['']"
 														style={
 															{
 																left: `${(spot.x * 100).toFixed(2)}%`,
 																top: `${(spot.y * 100).toFixed(2)}%`,
 															} as CSSProperties
 														}>
-														<i />
-														<b>{openItem.index}</b>
+														<i className='absolute inset-0 animate-[spec-marker-in_0.55s_cubic-bezier(0.16,1,0.3,1)_both] rounded-full border border-[rgb(127_230_255/0.68)] bg-[rgb(4_8_30/0.76)] shadow-[0_0_0_1px_rgb(0_0_0/0.28),0_8px_22px_rgb(0_0_0/0.5),0_0_24px_rgb(84_200_255/0.28)] backdrop-blur-[6px]' />
+														<b className='relative z-1 font-dm-sans text-[0.58rem] leading-none font-semibold tracking-[0.08em] text-[#b4efff]'>
+															{openItem.index}
+														</b>
 													</span>
 												))}
 											</div>
@@ -320,7 +322,7 @@ const Specs = () => {
 											{/* Edge tint, HUD grid and corner marks stay put while the plate moves */}
 											<div
 												aria-hidden='true'
-												className='spec-plate-vignette'
+												className='pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_90%_86%_at_50%_48%,rgb(32_22_132/0.08)_0%,transparent_56%,rgb(3_3_22/0.5)_100%),linear-gradient(to_bottom,rgb(4_3_26/0.22)_0%,transparent_16%,transparent_82%,rgb(4_3_22/0.5)_100%)]'
 											/>
 											<div
 												aria-hidden='true'
@@ -360,14 +362,14 @@ const Specs = () => {
 													className='font-dm-sans text-sm text-white/65'>
 													<span
 														key={openItem.id}
-														className='spec-caption inline-block'>
+														className='inline-block animate-[spec-caption-in_0.45s_cubic-bezier(0.16,1,0.3,1)_both]'>
 														{openItem.caption}
 													</span>
 												</p>
 											</div>
 											<span
 												key={`index-${openItem.id}`}
-												className='spec-caption shrink-0 font-dm-sans text-[11px] uppercase tracking-[0.2em] text-white/35'>
+												className='shrink-0 animate-[spec-caption-in_0.45s_cubic-bezier(0.16,1,0.3,1)_both] font-dm-sans text-[11px] uppercase tracking-[0.2em] text-white/35'>
 												{openItem.index} / 0{specs.length}
 											</span>
 										</div>

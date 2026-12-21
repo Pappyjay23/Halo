@@ -2,12 +2,6 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Element } from "react-scroll";
-import { Swiper, SwiperClass, SwiperSlide } from "swiper/react";
-import { FreeMode, Navigation } from "swiper/modules";
-
-import "swiper/css";
-import "swiper/css/navigation";
-
 import { MdArrowBack, MdArrowForward } from "react-icons/md";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
@@ -86,7 +80,9 @@ const palettes: ProductPalette[] = [
 ];
 
 const PRODUCT_IMAGE_SIZES = "(min-width: 1024px) 900px, 450px";
+const PRODUCT_GAP = 24;
 const TRANSITION_MS = 850;
+const PRODUCT_GUTTER = "px-[max(5%,calc((100%-80rem)/2))]";
 
 const productImageUrl = (name: string, width: 900 | 1660) =>
 	`/products/opt/${name}-${width}.webp`;
@@ -118,7 +114,12 @@ function preloadProductImage(name: string) {
 
 const Products: React.FC = () => {
 	const sectionRef = useRef<HTMLElement>(null);
-	const swiperRef = useRef<SwiperClass | null>(null);
+	const trackRef = useRef<HTMLDivElement>(null);
+	const dragRef = useRef<{
+		pointerId: number;
+		startX: number;
+		startScrollLeft: number;
+	} | null>(null);
 	const activePaletteIdRef = useRef(palettes[0].id);
 	const layerUidRef = useRef(0);
 	const cleanupTimerRef = useRef<number | null>(null);
@@ -131,6 +132,7 @@ const Products: React.FC = () => {
 		{ uid: 0, palette: palettes[0], entering: false },
 	]);
 	const [inView, setInView] = useState(false);
+	const [isDragging, setIsDragging] = useState(false);
 	const [isBeginning, setIsBeginning] = useState(true);
 	const [isEnd, setIsEnd] = useState(false);
 
@@ -204,15 +206,69 @@ const Products: React.FC = () => {
 		[]
 	);
 
-	const handleSwiper = (swiper: SwiperClass) => {
-		swiperRef.current = swiper;
-		setIsBeginning(swiper.isBeginning);
-		setIsEnd(swiper.isEnd);
+	const syncScrollState = useCallback(() => {
+		const track = trackRef.current;
+		if (!track) return;
+		const maxScroll = track.scrollWidth - track.clientWidth;
+		setIsBeginning(track.scrollLeft <= 1);
+		setIsEnd(maxScroll <= 1 || track.scrollLeft >= maxScroll - 1);
+	}, []);
 
-		swiper.on("slideChange", () => {
-			setIsBeginning(swiper.isBeginning);
-			setIsEnd(swiper.isEnd);
+	useEffect(() => {
+		const track = trackRef.current;
+		if (!track) return;
+		if (typeof ResizeObserver === "undefined") {
+			window.addEventListener("resize", syncScrollState);
+			return () => window.removeEventListener("resize", syncScrollState);
+		}
+		const observer = new ResizeObserver(syncScrollState);
+		observer.observe(track);
+		return () => observer.disconnect();
+	}, [syncScrollState]);
+
+	const shiftCards = (direction: 1 | -1) => {
+		const track = trackRef.current;
+		if (!track) return;
+		const slide = track.querySelector<HTMLElement>("[data-product-slide]");
+		const step = (slide?.offsetWidth ?? track.clientWidth) + PRODUCT_GAP;
+		const reducedMotion = window.matchMedia(
+			"(prefers-reduced-motion: reduce)"
+		).matches;
+		track.scrollBy({
+			left: direction * step,
+			behavior: reducedMotion ? "auto" : "smooth",
 		});
+	};
+
+	const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+		if (event.pointerType !== "mouse" || event.button !== 0) return;
+		const track = trackRef.current;
+		if (!track) return;
+		dragRef.current = {
+			pointerId: event.pointerId,
+			startX: event.clientX,
+			startScrollLeft: track.scrollLeft,
+		};
+		setIsDragging(true);
+		track.setPointerCapture(event.pointerId);
+	};
+
+	const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+		const drag = dragRef.current;
+		const track = trackRef.current;
+		if (!drag || !track || drag.pointerId !== event.pointerId) return;
+		track.scrollLeft = drag.startScrollLeft - (event.clientX - drag.startX);
+	};
+
+	const endDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+		const drag = dragRef.current;
+		const track = trackRef.current;
+		if (!drag || drag.pointerId !== event.pointerId) return;
+		dragRef.current = null;
+		setIsDragging(false);
+		if (track?.hasPointerCapture(event.pointerId)) {
+			track.releasePointerCapture(event.pointerId);
+		}
 	};
 
 	const handlePaletteChange = (palette: ProductPalette) => {
@@ -285,80 +341,96 @@ const Products: React.FC = () => {
 			<Element name='products' id='products'>
 				<section
 					ref={sectionRef}
-					data-products-inview={inView ? "true" : "false"}
-					className='relative w-full pt-15 pb-25 lg:pb-18 flex items-center justify-center bg-background overflow-hidden'>
-					<div className='relative w-[90%] max-w-7xl flex flex-col gap-8'>
+					className='relative w-full pt-15 pb-25 lg:pb-18 bg-background overflow-hidden'>
+					<div className={PRODUCT_GUTTER}>
 						<h2 className='products-title text-4xl lg:text-5xl font-bold text-left font-plus-jakarta-sans tracking-tight'>
 							Take a closer look.
 						</h2>
+					</div>
 
-						{/* Cards row */}
-						<div className='relative product-card-row'>
-							<Swiper
-								modules={[Navigation, FreeMode]}
-								freeMode={true}
-								onSwiper={handleSwiper}
-								slidesPerView='auto'
-								spaceBetween={24}
-								centeredSlides={false}
-								speed={900}
-								className='overflow-visible! transition-transform duration-700 ease-[cubic-bezier(.77,0,.18,1)]'>
-								{activePalette.images.map((_, idx) => (
-									<SwiperSlide key={idx} className='w-112.5! lg:w-225!'>
-										<Lens>
+					{/* Cards row */}
+					<div className='relative product-card-row mt-8'>
+						<div
+							ref={trackRef}
+							role='region'
+							aria-label='Halo product gallery'
+							onScroll={syncScrollState}
+							onPointerDown={handlePointerDown}
+							onPointerMove={handlePointerMove}
+							onPointerUp={endDrag}
+							onPointerCancel={endDrag}
+							className={`scrollbar-none! flex w-full gap-6 overflow-x-auto overflow-y-hidden overscroll-x-contain [&::-webkit-scrollbar]:hidden ${PRODUCT_GUTTER} ${
+								isDragging ? "cursor-grabbing select-none" : ""
+							}`}>
+							{activePalette.images.map((_, idx) => (
+								<div
+									key={idx}
+									data-product-slide
+									className='w-112.5 shrink-0 lg:w-225'>
+									<Lens>
+										<div
+											style={{ backgroundColor: activePalette.swatch }}
+											className='relative h-75 w-112.5 lg:h-150 lg:w-225 rounded-xl overflow-hidden flex items-center justify-center shadow-md transition-colors duration-700 ease-out'>
 											<div
-												style={{ backgroundColor: activePalette.swatch }}
-												className='relative h-75 w-112.5 lg:h-150 lg:w-225 rounded-xl overflow-hidden flex items-center justify-center shadow-md transition-colors duration-700 ease-out'>
-												<div
-													style={{ backgroundColor: "#000" }}
-													className='absolute inset-0 opacity-50'
-												/>
-												<div
-													style={{ perspective: 1000 }}
-													className='product-layers absolute inset-0 z-10 cursor-pointer'>
-													{layers.map((layer, layerIndex) => {
-														const isTop = layerIndex === layers.length - 1;
-														return (
-															<div
-																key={layer.uid}
-																data-product-layer={layer.palette.id}
-																data-entering={layer.entering ? "true" : undefined}
-																className='product-palette-layer absolute inset-0'>
-																{/* eslint-disable-next-line @next/next/no-img-element */}
-																<img
-																	src={productImageUrl(
-																		layer.palette.images[idx],
-																		900
-																	)}
-																	srcSet={productImageSrcSet(
-																		layer.palette.images[idx]
-																	)}
-																	sizes={PRODUCT_IMAGE_SIZES}
-																	alt={
-																		isTop
-																			? `${layer.palette.label}-${idx}`
-																			: ""
-																	}
-																	aria-hidden={!isTop}
-																	draggable={false}
-																	loading='lazy'
-																	decoding='async'
-																	className='h-full w-full object-cover select-none'
-																/>
-															</div>
-														);
-													})}
-												</div>
+												style={{ backgroundColor: "#000" }}
+												className='absolute inset-0 opacity-50'
+											/>
+											<div
+												style={{ perspective: 1000 }}
+												className={`absolute inset-0 z-10 cursor-pointer will-change-transform ${
+													inView
+														? "animate-[product-tilt_4s_ease-in-out_infinite_alternate_running]"
+														: "animate-[product-tilt_4s_ease-in-out_infinite_alternate_paused]"
+												}`}>
+												{layers.map((layer, layerIndex) => {
+													const isTop = layerIndex === layers.length - 1;
+													return (
+														<div
+															key={layer.uid}
+															className={`absolute inset-0 ${
+																layer.entering
+																	? "animate-[product-layer-in_850ms_cubic-bezier(0.22,1,0.36,1)_both]"
+																	: ""
+															}`}>
+															{/* eslint-disable-next-line @next/next/no-img-element */}
+															<img
+																src={productImageUrl(
+																	layer.palette.images[idx],
+																	900
+																)}
+																srcSet={productImageSrcSet(
+																	layer.palette.images[idx]
+																)}
+																sizes={PRODUCT_IMAGE_SIZES}
+																alt={
+																	isTop
+																		? `${layer.palette.label}-${idx}`
+																		: ""
+																}
+																aria-hidden={!isTop}
+																draggable={false}
+																loading='lazy'
+																decoding='async'
+																className='h-full w-full object-cover select-none'
+															/>
+														</div>
+													);
+												})}
 											</div>
-										</Lens>
-									</SwiperSlide>
-								))}
-							</Swiper>
+										</div>
+									</Lens>
+								</div>
+							))}
+						</div>
 
-							{/* Nav arrows */}
-							<div className='absolute -bottom-12 right-0 flex gap-3'>
+						{/* Nav arrows */}
+						<div
+							className={`pointer-events-none absolute inset-x-0 -bottom-12 flex justify-end ${PRODUCT_GUTTER}`}>
+							<div className='pointer-events-auto flex gap-3'>
 								<button
-									onClick={() => !isBeginning && swiperRef.current?.slidePrev()}
+									type='button'
+									aria-label='Previous product image'
+									onClick={() => shiftCards(-1)}
 									disabled={isBeginning}
 									className={`products-prev bg-white rounded-full shadow-md p-2 hover:bg-gray-100 text-background cursor-pointer ${
 										isBeginning ? "opacity-50 pointer-events-none" : ""
@@ -366,7 +438,9 @@ const Products: React.FC = () => {
 									<MdArrowBack size={16} />
 								</button>
 								<button
-									onClick={() => !isEnd && swiperRef.current?.slideNext()}
+									type='button'
+									aria-label='Next product image'
+									onClick={() => shiftCards(1)}
 									disabled={isEnd}
 									className={`products-next bg-white rounded-full shadow-md p-2 hover:bg-gray-100 text-background cursor-pointer ${
 										isEnd ? "opacity-50 pointer-events-none" : ""

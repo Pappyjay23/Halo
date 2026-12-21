@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { noiseFragments } from "@/lib/story";
 
 const TAU = Math.PI * 2;
@@ -67,6 +67,14 @@ type Particle = {
 	phase: number;
 	depth: number;
 };
+
+const NOISE_TONE_CLASS = {
+	light:
+		"text-[rgb(232_244_240/0.82)] [text-shadow:0_0_18px_rgb(0_0_0/0.5)]",
+	green:
+		"text-[rgb(176_224_207/0.8)] [text-shadow:0_0_18px_rgb(0_0_0/0.5)]",
+	cyan: "text-[rgb(146_228_255/0.82)] [text-shadow:0_0_20px_rgb(0_0_0/0.55)]",
+} as const;
 
 export function StoryEffects({
 	progressRef,
@@ -323,19 +331,17 @@ export function StoryEffects({
 	}, [enabled, progressRef, activeRef]);
 
 	return (
-		<div className='story-effects' aria-hidden='true'>
-			<canvas ref={canvasRef} className='story-canvas' />
-			<div ref={noiseRef} className='story-noise'>
+		<div className='pointer-events-none absolute inset-0 z-3' aria-hidden='true'>
+			<canvas ref={canvasRef} className='absolute inset-0 block h-full w-full' />
+			<div ref={noiseRef} className='absolute inset-0 overflow-hidden'>
 				{noiseFragments.map((fragment, index) => (
 					<span
 						key={`${fragment.text}-${index}`}
 						data-noise-fragment
-						className={`story-noise-fragment story-noise-${fragment.tone}`}
-						style={
-							{
-								"--fz": `${(fragment.size * 1.15).toFixed(2)}rem`,
-							} as CSSProperties
-						}>
+						className={`absolute top-0 left-0 origin-center font-dm-sans leading-none font-medium tracking-[-0.01em] whitespace-nowrap opacity-0 will-change-[transform,opacity] ${NOISE_TONE_CLASS[fragment.tone]}`}
+						style={{
+							fontSize: `${(fragment.size * 1.15).toFixed(2)}rem`,
+						}}>
 						{fragment.text}
 					</span>
 				))}
