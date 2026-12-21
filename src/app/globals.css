@@ -1,0 +1,813 @@
+@import "tailwindcss";
+
+:root {
+	/* Base Colors */
+	--color-hero-bg: #02000f; /* Near-Black */
+	--color-section-bg: #1c1c1c; /* Charcoal Gray */
+	--color-label: #8c8c8c; /* Soft Gray */
+
+	/* Typography */
+	--color-text-primary: #ffffff; /* Pure White */
+	--color-text-secondary: #e6e6e6; /* Off-White */
+
+	/* Accents */
+	--color-accent: #00bfff; /* Neon Blue */
+	--color-accent-glow: #00ffc6; /* Cyan-Teal Glow */
+	--color-accent-purple: #7a5cff; /* Purple */
+	--color-accent-gradient: linear-gradient(90deg, #00bfff, #7a5cff);
+
+	--background: #02000f;
+	--foreground: #fff;
+	--font-plus-jakarta-sans: "Plus Jakarta Sans", Arial, Helvetica, sans-serif;
+	--font-manrope: "Manrope", Arial, Helvetica, sans-serif;
+	--font-dm-sans: "DM Sans", Arial, Helvetica, sans-serif;
+	--font-geist-mono: "Geist Mono", monospace;
+	/* Base clock for the shared Hero + Navbar entrance wave */
+	--enter-base: 0s;
+}
+
+html[data-entry="intro"] {
+	--enter-base: 1.72s;
+}
+
+html[data-entry="hero"] {
+	--enter-base: 0.05s;
+}
+
+@theme inline {
+	/* Add colors here if you want to use them as variables */
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-accent: var(--color-accent);
+	--color-accent-glow: var(--color-accent-glow);
+	--color-accent-purple: var(--color-accent-purple);
+	--color-accent-gradient: var(--color-accent-gradient);
+	--font-mono: var(--font-geist-mono);
+	--font-plus-jakarta-sans: var(--font-plus-jakarta-sans);
+	--font-manrope: var(--font-manrope);
+	--font-dm-sans: var(--font-dm-sans);
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	background: var(--background);
+	color: var(--foreground);
+	font-family: var(--font-manrope);
+	scroll-behavior: smooth;
+	/* `clip` keeps sticky positioning working inside the page wrapper. */
+	overflow-x: hidden;
+	overflow-x: clip;
+}
+
+html,
+body {
+	height: 100%;
+}
+
+/* For modern browsers */
+body::-webkit-scrollbar {
+	width: 10px; /* scrollbar width */
+	height: 10px; /* for horizontal scroll */
+}
+
+body::-webkit-scrollbar-track {
+	background: transparent; /* or a subtle dark shade */
+}
+
+body::-webkit-scrollbar-thumb {
+	background: linear-gradient(
+		180deg,
+		#0ff 0%,
+		#09f 100%
+	); /* Halo neon gradient */
+	border-radius: 9999px; /* rounded edges */
+	border: 2px solid #0a0a0a; /* background color so thumb looks floating */
+}
+
+body::-webkit-scrollbar-thumb:hover {
+	background: linear-gradient(180deg, #0ff, #3ff);
+}
+
+/* For Firefox */
+* {
+	scrollbar-width: thin;
+	scrollbar-color: #09f transparent; /* thumb, track */
+}
+
+#smooth-wrapper {
+	height: 100%;
+	overflow: hidden;
+}
+
+#smooth-content {
+	will-change: transform;
+}
+
+/* Without ScrollSmoother (reduced motion / pre-hydration), let the wrapper
+   flow normally so the document keeps its full scroll height. */
+html[data-entry="static"] #smooth-wrapper {
+	height: auto;
+	overflow: visible;
+}
+
+.threed-canvas canvas {
+	background: transparent !important;
+}
+
+.threed-canvas {
+	background: transparent !important;
+	background-color: transparent !important;
+}
+
+canvas {
+	background: transparent !important;
+	background-color: transparent !important;
+}
+
+.threed-canvas canvas {
+	width: 100% !important;
+	height: 100% !important;
+}
+
+.responsive-container {
+	@apply max-w-[1200px] mx-auto px-4;
+}
+
+@keyframes bar0 {
+	0%,
+	100% {
+		height: 6px;
+	}
+	50% {
+		height: 12px;
+	}
+}
+
+@keyframes bar1 {
+	0%,
+	100% {
+		height: 10px;
+	}
+	50% {
+		height: 6px;
+	}
+}
+
+@keyframes bar2 {
+	0%,
+	100% {
+		height: 18px;
+	}
+	50% {
+		height: 14px;
+	}
+}
+
+@keyframes bar3 {
+	0%,
+	100% {
+		height: 6px;
+	}
+	50% {
+		height: 12px;
+	}
+}
+
+/* Tailwind arbitrary animations */
+.animate-bar0 {
+	animation: bar0 1s ease-in-out infinite;
+}
+.animate-bar1 {
+	animation: bar1 1s ease-in-out infinite;
+}
+.animate-bar2 {
+	animation: bar2 1s ease-in-out infinite;
+}
+.animate-bar3 {
+	animation: bar3 1s ease-in-out infinite;
+}
+
+@keyframes shine {
+	0% {
+		transform: translateX(-100%);
+	}
+	50% {
+		transform: translateX(100%);
+	}
+	100% {
+		transform: translateX(100%);
+	}
+}
+
+.animate-shine {
+	animation: shine 3s linear infinite;
+}
+
+/* ────────────────────────────────────────────────────────────────
+   Additions on top of main: entrance veil + mobile menu curtain
+   ──────────────────────────────────────────────────────────────── */
+
+:focus-visible {
+	outline: 2px solid #7fd4ff;
+	outline-offset: 3px;
+}
+
+::selection {
+	background: rgb(0 191 255 / 0.35);
+	color: #ffffff;
+}
+
+/* ── Entrance veil ("Halo aperture") ─────────────────────────── */
+
+@keyframes intro-veil-out {
+	0% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		visibility: hidden;
+	}
+}
+
+@keyframes intro-emblem-out {
+	to {
+		opacity: 0;
+		transform: scale(1.08);
+		filter: blur(6px);
+	}
+}
+
+@keyframes intro-ring-draw {
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+
+@keyframes intro-mark-in {
+	from {
+		opacity: 0;
+		transform: scale(0.7) rotate(-18deg);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1) rotate(0deg);
+	}
+}
+
+@keyframes intro-word-in {
+	from {
+		opacity: 0;
+		letter-spacing: 0.9em;
+		padding-left: 0.9em;
+		filter: blur(8px);
+	}
+	to {
+		opacity: 1;
+		letter-spacing: 0.46em;
+		padding-left: 0.46em;
+		filter: blur(0);
+	}
+}
+
+@keyframes intro-burst {
+	0% {
+		opacity: 0;
+		transform: scale(0.4);
+	}
+	22% {
+		opacity: 0.85;
+	}
+	100% {
+		opacity: 0;
+		transform: scale(10);
+	}
+}
+
+@keyframes intro-fade-in {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+/* ── Shared Hero + Navbar entrance wave ──────────────────────── */
+
+@keyframes enter-rise {
+	from {
+		opacity: 0;
+		transform: translate3d(0, 26px, 0) scale(0.985);
+	}
+	to {
+		opacity: 1;
+		transform: translate3d(0, 0, 0) scale(1);
+	}
+}
+
+@keyframes enter-rise-down {
+	from {
+		opacity: 0;
+		transform: translate3d(0, -20px, 0);
+	}
+	to {
+		opacity: 1;
+		transform: translate3d(0, 0, 0);
+	}
+}
+
+@keyframes enter-line {
+	from {
+		transform: translate3d(0, 122%, 0);
+	}
+	to {
+		transform: translate3d(0, 0, 0);
+	}
+}
+
+@keyframes enter-stage {
+	from {
+		opacity: 0;
+		transform: scale(0.93);
+		filter: blur(10px);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+		filter: blur(0px);
+	}
+}
+
+@keyframes enter-cta {
+	from {
+		opacity: 0;
+		transform: translate3d(0, 22px, 0) scale(0.94);
+	}
+	to {
+		opacity: 1;
+		transform: translate3d(0, 0, 0) scale(1);
+	}
+}
+
+@keyframes enter-fade {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+/*
+ * One wave at boot (timed to the veil opening on first visits) that replays
+ * whenever the hero scrolls back into view. Navbar items ride the boot wave
+ * only; hero items restart via `data-hero-replay` on <html>.
+ * Static, skipped, reduced-motion and no-JS states keep the composed layout.
+ */
+
+/* Boot wave — navbar */
+html[data-entry="intro"] #navbar .enter-fade,
+html[data-entry="hero"] #navbar .enter-fade {
+	animation: enter-fade 0.65s ease backwards;
+	animation-delay: calc(var(--enter-base) + var(--enter-delay, 0s));
+}
+
+html[data-entry="intro"] #navbar .enter-rise-down,
+html[data-entry="hero"] #navbar .enter-rise-down {
+	animation: enter-rise-down 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+	animation-delay: calc(var(--enter-base) + var(--enter-delay, 0s));
+}
+
+/* Boot wave — hero (suppressed once a replay has taken over) */
+html[data-entry="intro"]:not([data-hero-replay]) #hero .enter-rise,
+html[data-entry="hero"]:not([data-hero-replay]) #hero .enter-rise {
+	animation: enter-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+	animation-delay: calc(var(--enter-base) + var(--enter-delay, 0s));
+}
+
+html[data-entry="intro"]:not([data-hero-replay]) #hero .enter-cta,
+html[data-entry="hero"]:not([data-hero-replay]) #hero .enter-cta {
+	animation: enter-cta 0.75s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+	animation-delay: calc(var(--enter-base) + var(--enter-delay, 0s));
+}
+
+html[data-entry="intro"]:not([data-hero-replay]) #hero .enter-line,
+html[data-entry="hero"]:not([data-hero-replay]) #hero .enter-line {
+	animation: enter-line 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+	animation-delay: calc(var(--enter-base) + var(--enter-delay, 0s));
+}
+
+html[data-entry="intro"]:not([data-hero-replay]) #hero .enter-stage,
+html[data-entry="hero"]:not([data-hero-replay]) #hero .enter-stage {
+	animation: enter-stage 0.95s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+	animation-delay: calc(var(--enter-base) + var(--enter-delay, 0s));
+}
+
+html[data-entry="intro"]:not([data-hero-replay]) #hero .enter-fade,
+html[data-entry="hero"]:not([data-hero-replay]) #hero .enter-fade {
+	animation: enter-fade 0.65s ease backwards;
+	animation-delay: calc(var(--enter-base) + var(--enter-delay, 0s));
+}
+
+/* Replay wave on hero re-entry (base delay is always zero) */
+html[data-hero-replay="play"] #hero .enter-rise {
+	animation: enter-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+	animation-delay: var(--enter-delay, 0s);
+}
+
+html[data-hero-replay="play"] #hero .enter-cta {
+	animation: enter-cta 0.75s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+	animation-delay: var(--enter-delay, 0s);
+}
+
+html[data-hero-replay="play"] #hero .enter-line {
+	animation: enter-line 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+	animation-delay: var(--enter-delay, 0s);
+}
+
+html[data-hero-replay="play"] #hero .enter-stage {
+	animation: enter-stage 0.95s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+	animation-delay: var(--enter-delay, 0s);
+}
+
+html[data-hero-replay="play"] #hero .enter-fade {
+	animation: enter-fade 0.65s ease backwards;
+	animation-delay: var(--enter-delay, 0s);
+}
+
+/*
+ * Line masks clip the line-rise reveal only while it is running. Once
+ * `data-lines-settled` is set (after animationend, or immediately for
+ * static/skip/late hydration), overflow returns to visible so the hero's
+ * text-shadow / drop-shadow glow is never clipped into a rectangle.
+ */
+.hero-line-mask {
+	overflow: visible;
+}
+
+html[data-entry="intro"] #hero:not([data-lines-settled]) .hero-line-mask,
+html[data-entry="hero"] #hero:not([data-lines-settled]) .hero-line-mask,
+html[data-hero-replay="play"] #hero:not([data-lines-settled]) .hero-line-mask {
+	overflow: hidden;
+}
+
+/* While orbiting the hero model, keep the drag cursor consistent. */
+html.hero-dragging,
+html.hero-dragging * {
+	cursor: grabbing !important;
+	user-select: none !important;
+	-webkit-user-select: none !important;
+}
+
+@keyframes volume-pulse {
+	from {
+		transform: scale(0.92);
+		filter: drop-shadow(0 0 2px #00bfff);
+	}
+	to {
+		transform: scale(1.18);
+		filter: drop-shadow(0 0 12px #00ffc6) drop-shadow(0 0 20px #7a5cff);
+	}
+}
+
+.volume-btn {
+	display: inline-flex;
+	transform-origin: center;
+	animation: volume-pulse 2s ease-in-out 1s infinite alternate;
+}
+
+.intro-veil {
+	display: none;
+}
+
+html[data-entry="intro"] .intro-veil {
+	position: fixed;
+	inset: 0;
+	z-index: 100;
+	display: grid;
+	place-items: center;
+	overflow: hidden;
+	cursor: pointer;
+	background:
+		radial-gradient(
+			ellipse 42% 36% at 50% 42%,
+			rgba(122, 92, 255, 0.3) 0%,
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 58% 50% at 50% 44%,
+			rgba(48, 92, 255, 0.36) 0%,
+			transparent 72%
+		),
+		radial-gradient(
+			ellipse 85% 75% at 50% 42%,
+			#121846 0%,
+			#070a2a 40%,
+			#03040f 100%
+		);
+	animation: intro-veil-out 0.9s cubic-bezier(0.65, 0, 0.35, 1) 1.9s forwards;
+}
+
+html[data-entry="intro"] .intro-veil::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background-image: linear-gradient(
+			to right,
+			rgb(150 180 255 / 0.06) 1px,
+			transparent 1px
+		),
+		linear-gradient(to bottom, rgb(150 180 255 / 0.06) 1px, transparent 1px);
+	background-size: 88px 88px;
+	mask-image: radial-gradient(
+		ellipse 60% 60% at 50% 45%,
+		black 10%,
+		transparent 72%
+	);
+	pointer-events: none;
+}
+
+.intro-emblem {
+	position: relative;
+	z-index: 2;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	text-align: center;
+	animation: intro-emblem-out 0.5s cubic-bezier(0.4, 0, 0.2, 1) 1.7s
+		forwards;
+}
+
+.intro-ring-wrap {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 176px;
+	height: 176px;
+}
+
+.intro-ring {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	transform: rotate(-90deg);
+}
+
+.intro-ring-track {
+	stroke: rgb(160 190 255 / 0.16);
+}
+
+.intro-ring-draw {
+	stroke: #b9dcff;
+	stroke-dasharray: 578;
+	stroke-dashoffset: 578;
+	filter: drop-shadow(0 0 10px rgba(110, 140, 255, 0.85))
+		drop-shadow(0 0 26px rgba(122, 92, 255, 0.5));
+	animation: intro-ring-draw 0.95s cubic-bezier(0.65, 0, 0.35, 1) 0.12s
+		forwards;
+}
+
+.intro-mark {
+	position: relative;
+	width: 72px;
+	height: 72px;
+	border-radius: 9999px;
+	overflow: hidden;
+	filter: drop-shadow(0 0 22px rgba(110, 150, 255, 0.6))
+		drop-shadow(0 0 44px rgba(122, 92, 255, 0.4));
+	animation: intro-mark-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.28s both;
+}
+
+.intro-word {
+	margin: 0;
+	padding-left: 0.46em;
+	font-family: var(--font-plus-jakarta-sans), "Plus Jakarta Sans", sans-serif;
+	font-size: 28px;
+	font-weight: 800;
+	letter-spacing: 0.46em;
+	text-transform: uppercase;
+	color: #ffffff;
+	animation: intro-word-in 1s cubic-bezier(0.16, 1, 0.3, 1) 0.46s both;
+}
+
+.intro-sub {
+	margin: 0;
+	font-family: var(--font-dm-sans), "DM Sans", sans-serif;
+	font-size: 11px;
+	font-weight: 500;
+	letter-spacing: 0.32em;
+	text-transform: uppercase;
+	color: #9aa5c9;
+	animation: intro-fade-in 0.8s ease 0.85s both;
+}
+
+.intro-burst {
+	position: absolute;
+	z-index: 1;
+	width: 190px;
+	height: 190px;
+	border-radius: 999px;
+	border: 1px solid rgba(169, 200, 255, 0.8);
+	box-shadow: 0 0 70px rgba(88, 130, 255, 0.55),
+		0 0 130px rgba(122, 92, 255, 0.4), inset 0 0 34px rgba(150, 140, 255, 0.28);
+	opacity: 0;
+	pointer-events: none;
+	animation: intro-burst 1.15s cubic-bezier(0.16, 1, 0.3, 1) 1.72s forwards;
+}
+
+.intro-skip {
+	position: absolute;
+	right: max(1.25rem, env(safe-area-inset-right));
+	bottom: max(1.25rem, env(safe-area-inset-bottom));
+	z-index: 3;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.6rem;
+	padding: 0.55rem 0.95rem;
+	border-radius: 999px;
+	border: 1px solid rgba(160, 190, 255, 0.2);
+	background: rgba(6, 10, 34, 0.5);
+	color: #c3cbe2;
+	font-family: var(--font-manrope), "Manrope", sans-serif;
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	cursor: pointer;
+	transition: color 0.3s ease, border-color 0.3s ease;
+	animation: intro-fade-in 0.6s ease 1.15s both;
+}
+
+.intro-skip:hover {
+	color: #ffffff;
+	border-color: rgba(127, 212, 255, 0.6);
+}
+
+.intro-skip span {
+	opacity: 0.5;
+}
+
+/* ── Mobile menu curtain ─────────────────────────────────────── */
+
+.site-menu {
+	transform: translate3d(0, -100%, 0);
+	pointer-events: none;
+	background:
+		radial-gradient(
+			ellipse 70% 46% at 50% 100%,
+			rgba(122, 92, 255, 0.24) 0%,
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 60% 42% at 88% 0%,
+			rgba(46, 92, 255, 0.24) 0%,
+			transparent 70%
+		),
+		linear-gradient(180deg, #070a2b 0%, #04061c 52%, #02030e 100%);
+	transition: transform 0.48s cubic-bezier(0.76, 0, 0.24, 1);
+	will-change: transform;
+}
+
+.site-menu[data-open="true"] {
+	transform: translate3d(0, 0, 0);
+	pointer-events: auto;
+	transition: transform 0.62s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.site-menu-item,
+.site-menu-foot {
+	opacity: 0;
+	transform: translate3d(0, 26px, 0);
+	transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.4, 0, 1, 1);
+}
+
+.site-menu[data-open="true"] .site-menu-item,
+.site-menu[data-open="true"] .site-menu-foot {
+	opacity: 1;
+	transform: translate3d(0, 0, 0);
+	transition: opacity 0.45s ease, transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.site-menu[data-open="true"] .site-menu-item {
+	transition-delay: calc(0.2s + var(--menu-index, 0) * 0.055s);
+}
+
+.site-menu[data-open="true"] .site-menu-foot {
+	transition-delay: 0.36s;
+}
+
+/* ── Hero live scene layer ───────────────────────────────────── */
+
+.hero-scene-layer,
+.hero-scene-layer * {
+	pointer-events: none !important;
+}
+
+.hero-scene-layer canvas {
+	display: block;
+}
+
+/* Section motion keyframes */
+
+@keyframes spec-marker-in {
+	from {
+		opacity: 0;
+		transform: scale(0.55);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+@keyframes spec-marker-ping {
+	0% {
+		opacity: 0.85;
+		transform: scale(0.72);
+	}
+	72%,
+	100% {
+		opacity: 0;
+		transform: scale(1.5);
+	}
+}
+
+@keyframes spec-caption-in {
+	from {
+		opacity: 0;
+		transform: translate3d(0, 6px, 0);
+	}
+	to {
+		opacity: 1;
+		transform: translate3d(0, 0, 0);
+	}
+}
+
+@keyframes product-tilt {
+	from {
+		transform: scale(1);
+	}
+	to {
+		transform: scale(1.1);
+	}
+}
+
+@keyframes product-layer-in {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes story-cue-slide {
+	0%,
+	100% {
+		transform: translateX(0);
+		opacity: 0.5;
+	}
+	50% {
+		transform: translateX(6px);
+		opacity: 1;
+	}
+}
+
+@keyframes story-ring-breathe {
+	from {
+		transform: translate(-50%, -50%) scale(0.985);
+		opacity: 0.82;
+	}
+	to {
+		transform: translate(-50%, -50%) scale(1.02);
+		opacity: 1;
+	}
+}
+
+@keyframes testimonial-quote-in {
+	from {
+		opacity: 0;
+		transform: translate3d(0, 10px, 0);
+	}
+	to {
+		opacity: 1;
+		transform: translate3d(0, 0, 0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.001ms !important;
+		animation-iteration-count: 1 !important;
+		animation-delay: 0ms !important;
+		transition-duration: 0.001ms !important;
+		scroll-behavior: auto !important;
+	}
+}
