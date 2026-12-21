@@ -10,7 +10,7 @@ import {
 	useSyncExternalStore,
 	type CSSProperties,
 } from "react";
-import { gsap, ScrollSmoother, ScrollTrigger } from "@/lib/gsap";
+import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { explodedView, specs, type SpecFocus } from "@/lib/specs";
 
 /** Pan/zoom the exploded plate toward a chapter's part, clamped so the image
@@ -193,7 +193,8 @@ const Specs = () => {
 	}, []);
 
 	// Expanding/collapsing an accordion item changes the section height; keep
-	// the exit trigger aligned once the row transition settles.
+	// downstream triggers aligned once the row transition settles. The open
+	// chapter stays exactly where the reader tapped it.
 	const lastOpenId = useRef<string | null>(openId);
 	useEffect(() => {
 		if (lastOpenId.current === openId) return;
@@ -204,25 +205,6 @@ const Specs = () => {
 		const delay = reduced ? 30 : 560;
 		const timer = window.setTimeout(() => {
 			ScrollTrigger.refresh();
-			if (!openId) return;
-			// On phones the collapsed chapter above can push the tapped row up
-			// behind the navbar; bring it back into view once the height settles.
-			if (!window.matchMedia("(max-width: 1023px)").matches) return;
-			const trigger = document.getElementById(`spec-trigger-${openId}`);
-			if (!trigger) return;
-			const rect = trigger.getBoundingClientRect();
-			const topLimit = 84;
-			if (rect.top < topLimit || rect.top > window.innerHeight * 0.55) {
-				const smoother = ScrollSmoother.get();
-				if (smoother && !reduced) {
-					smoother.scrollTo(trigger, true, `top ${topLimit}px`);
-				} else {
-					trigger.scrollIntoView({
-						behavior: reduced ? "auto" : "smooth",
-						block: "start",
-					});
-				}
-			}
 		}, delay);
 		return () => window.clearTimeout(timer);
 	}, [openId]);

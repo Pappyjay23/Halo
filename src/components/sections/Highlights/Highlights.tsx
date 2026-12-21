@@ -353,8 +353,21 @@ const Highlights = () => {
 			if (sticky) {
 				stage.style.position = "sticky";
 				stage.style.top = "0px";
+				const maxViewportHeight = () => {
+					const probe = document.createElement("div");
+					probe.style.cssText =
+						"position:absolute;top:0;left:0;width:1px;height:100lvh;visibility:hidden;pointer-events:none;";
+					document.body.appendChild(probe);
+					const measured = probe.offsetHeight;
+					probe.remove();
+					return Math.max(measured || window.innerHeight, stage.offsetHeight);
+				};
 				syncTrackHeight = () => {
-					track.style.height = `${Math.round(stage.offsetHeight * 4.4)}px`;
+					const stageHeight = stage.offsetHeight;
+					// Extra room for the collapsed browser toolbar keeps the full
+					// 3.4x timeline on the sticky range when dvh grows.
+					const toolbar = Math.max(0, maxViewportHeight() - stageHeight);
+					track.style.height = `${Math.round(stageHeight * 4.4 + toolbar)}px`;
 				};
 				syncTrackHeight();
 				ScrollTrigger.addEventListener("refreshInit", syncTrackHeight);
@@ -590,7 +603,7 @@ const Highlights = () => {
 					<div data-story-mpin-track className='relative w-full'>
 						<div
 							data-story-mpin-stage
-							className='relative h-svh w-full overflow-hidden bg-[#02000f] text-white'>
+							className='relative h-dvh w-full overflow-hidden bg-[#02000f] text-white'>
 							<div aria-hidden='true' className='absolute inset-0'>
 								{storyBeats.map((beat, index) => (
 									<div
@@ -606,7 +619,7 @@ const Highlights = () => {
 							</div>
 						<div aria-hidden='true' className={STORY_MPIN_SHADE} />
 
-						<div className='relative z-2 mx-auto flex h-full w-full max-w-xl flex-col justify-center px-5 pt-23 pb-12 [@media(max-height:620px)]:px-5 [@media(max-height:620px)]:pt-18 [@media(max-height:620px)]:pb-8'>
+						<div className='relative z-2 mx-auto flex h-svh w-full max-w-xl flex-col justify-center px-5 pt-23 pb-12 [@media(max-height:620px)]:px-5 [@media(max-height:620px)]:pt-18 [@media(max-height:620px)]:pb-8'>
 							<div className='relative aspect-video w-full shrink-0 [@media(max-height:620px)]:mx-auto [@media(max-height:620px)]:w-[min(100%,calc((100svh_-_17rem)*16/9))]'>
 								{storyBeats.map((beat, index) => (
 									<div
